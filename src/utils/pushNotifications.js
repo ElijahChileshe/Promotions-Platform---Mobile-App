@@ -29,13 +29,18 @@ async function ensureAndroidChannel() {
     return;
   }
 
-  await Notifications.setNotificationChannelAsync('promotions', {
+  await Notifications.setNotificationChannelAsync('promotions-high', {
     name: 'Promotions',
     description: 'New promotions matching your interests',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: '#059669',
   });
+}
+
+/** True when running inside Expo Go, which cannot receive remote pushes. */
+export function isExpoGo() {
+  return String(Constants.executionEnvironment) === 'storeClient';
 }
 
 export async function getPushPermissionStatus() {
@@ -55,14 +60,37 @@ async function fetchAndRegisterToken() {
     Constants.easConfig?.projectId;
 
   let token;
-  try {
-    ({ data: token } = await Notifications.getExpoPushTokenAsync(
-      projectId ? { projectId } : undefined,
-    ));
-  } catch (error) {
-    throw new Error(
-      'Push notifications are not set up for this build yet (missing Firebase configuration — google-services.json). See “Push setup (Firebase)” in the mobile app README.',
-    );
+
+  if (Platform.OS === 'android') {
+    // Prefer the raw FCM device token: the backend sends Android pushes
+    // directly via FCM HTTP v1 (the Expo push service cannot forward to
+    // Android without FCM credentials uploaded to EAS). Fall back to an
+    // Expo token only if the device token cannot be fetched.
+    try {
+      const deviceToken = await Notifications.getDevicePushTokenAsync();
+      token = deviceToken.data;
+    } catch (deviceError) {
+      console.warn('FCM token fetch failed, trying Expo token:', deviceError?.message);
+      try {
+        ({ data: token } = await Notifications.getExpoPushTokenAsync(
+          projectId ? { projectId } : undefined,
+        ));
+      } catch {
+        throw new Error(
+          'Push notifications are not set up for this build yet (missing Firebase configuration — google-services.json). See “Push setup (Firebase)” in the mobile app README.',
+        );
+      }
+    }
+  } else {
+    try {
+      ({ data: token } = await Notifications.getExpoPushTokenAsync(
+        projectId ? { projectId } : undefined,
+      ));
+    } catch {
+      throw new Error(
+        'Push notifications are not set up for this build yet (missing Firebase configuration — google-services.json). See “Push setup (Firebase)” in the mobile app README.',
+      );
+    }
   }
 
   await registerPushToken({
@@ -90,7 +118,8 @@ export async function registerPushTokenIfPermitted() {
     }
 
     return await fetchAndRegisterToken();
-  } catch {
+  } catch (error) {
+    console.warn('Push token registration failed:', error?.message);
     return null;
   }
 }

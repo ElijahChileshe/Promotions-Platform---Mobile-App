@@ -29,6 +29,7 @@ import { getApiErrorMessage } from '../api/apiClient';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 import {
   getPushPermissionStatus,
+  isExpoGo,
   requestPushPermissionAndRegister,
 } from '../utils/pushNotifications';
 
@@ -94,6 +95,13 @@ export default function NotificationPreferencesScreen({ navigation }) {
   const [businessCache, setBusinessCache] = useState({});
 
   const [permissionStatus, setPermissionStatus] = useState('unknown');
+  const [expoGo] = useState(() => {
+    try {
+      return isExpoGo();
+    } catch {
+      return false;
+    }
+  });
   const [isEnablingPush, setIsEnablingPush] = useState(false);
 
   useEffect(() => {
@@ -370,6 +378,18 @@ export default function NotificationPreferencesScreen({ navigation }) {
             thumbColor="#FFFFFF"
           />
         </View>
+
+        {expoGo ? (
+          <View style={styles.goWarning}>
+            <Ionicons name="alert-circle-outline" size={18} color={colors.amber} />
+            <Text style={styles.goWarningText}>
+              You’re in Expo Go, which cannot receive remote push notifications on
+              Android. Open the installed Promotions Platform dev-build app and
+              enable notifications there instead — your preferences and history below
+              still work here.
+            </Text>
+          </View>
+        ) : null}
 
         {permissionStatus === 'granted' ? (
           <View style={styles.permissionOk}>
@@ -711,6 +731,21 @@ function createStyles(colors) {
     rowText: {
       flex: 1,
       gap: 3,
+    },
+    goWarning: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: SPACING.sm,
+      backgroundColor: colors.amberSoft,
+      borderRadius: RADIUS.md,
+      padding: SPACING.md,
+    },
+    goWarningText: {
+      flex: 1,
+      fontSize: 13,
+      lineHeight: 19,
+      color: colors.amber,
+      fontWeight: '600',
     },
     permissionOk: {
       flexDirection: 'row',

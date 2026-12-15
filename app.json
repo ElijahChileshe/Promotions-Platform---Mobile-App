@@ -36,6 +36,12 @@
           "backgroundColor": "#ECFDF5"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "06050904-2a01-48c3-a837-3718f52e26c2"
+      }
+    },
+    "owner": "beta2.stockeeper"
   }
 }

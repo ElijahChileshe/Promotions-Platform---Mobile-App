@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as Notifications from 'expo-notifications';
 
@@ -130,6 +130,34 @@ export function AuthProvider({ children }) {
       active = false;
     };
   }, [loadFavorites, refreshUnreadCount]);
+
+  // Keep the unread badge live: refresh when a push arrives in the
+  // foreground and whenever the app returns to the foreground, instead
+  // of waiting for a cold restart.
+  useEffect(() => {
+    if (!user) {
+      return undefined;
+    }
+
+    const receivedSubscription =
+      Notifications.addNotificationReceivedListener(() => {
+        refreshUnreadCount().catch(() => {});
+      });
+
+    const appStateSubscription = AppState.addEventListener(
+      'change',
+      (state) => {
+        if (state === 'active' && userRef.current) {
+          refreshUnreadCount().catch(() => {});
+        }
+      },
+    );
+
+    return () => {
+      receivedSubscription.remove();
+      appStateSubscription.remove();
+    };
+  }, [user, refreshUnreadCount]);
 
   // Keep the backend token current if Expo rotates it while signed in.
   useEffect(() => {

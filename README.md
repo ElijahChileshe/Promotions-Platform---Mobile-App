@@ -144,9 +144,11 @@ history still records every notification either way.
 
 ## 6A. Push setup (Firebase) — required for Android remote push
 
-Expo delivers Android pushes through Firebase Cloud Messaging, so the app needs a
-Firebase project. Without `google-services.json`, enabling notifications fails with
-“Unable to get firebase messaging instance”. One-time setup:
+Android pushes are delivered by the **backend directly via FCM HTTP v1** (the Expo
+push service cannot forward to Android without FCM credentials uploaded to EAS),
+so the app needs a Firebase project for its device token, and the backend needs a
+service-account key for the same project. Without `google-services.json`, enabling
+notifications fails with “Unable to get firebase messaging instance”. One-time setup:
 
 1. Go to <https://console.firebase.google.com> → **Add project** (name, e.g.
    “Promotions Platform”) → **Add app → Android**.
@@ -167,7 +169,16 @@ Firebase project. Without `google-services.json`, enabling notifications fails w
 4. **Rebuild the dev APK** (§2B Gradle command) and reinstall it — `expo prebuild`
    copies the file into `android/app/` and applies the Google Services plugin.
 5. Restart Metro on port 8082, open the dev build, sign in, and enable notifications
-   from Account → Notification preferences.
+   from Account → Notification preferences. On Android the app registers its raw
+   FCM device token (`getDevicePushTokenAsync`); the backend sends to it directly
+   via FCM HTTP v1, so no EAS FCM credentials are needed.
+6. **Backend:** create a Firebase service account for the same project with the
+   `roles/firebase.admin` role and save its key JSON at
+   `promotions-platform/backend/secrets/firebase-service-account.json`
+   (mode `0600`, git-ignored — never commit it), or point
+   `FIREBASE_SERVICE_ACCOUNT_PATH` / `FIREBASE_SERVICE_ACCOUNT_JSON` at it.
+   Without it, Android deliveries are recorded as `FAILED` and the backend logs a
+   missing-credentials error.
 
 For iOS (later): register the iOS app (`com.promotionsplatform.customer`) in the
 same Firebase project and upload an APNs key in Firebase Console → Project settings
