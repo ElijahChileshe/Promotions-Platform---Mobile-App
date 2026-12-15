@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 
 import { RADIUS, SPACING } from '../constants/theme';
+import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import BusinessCard from '../components/BusinessCard';
 import EmptyState from '../components/EmptyState';
@@ -29,7 +30,10 @@ function SectionHeader({ title, actionLabel, onAction }) {
   const styles = createStyles(colors);
   return (
     <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.sectionTitleRow}>
+        <View style={styles.sectionBar} />
+        <Text style={styles.sectionTitle}>{title}</Text>
+      </View>
       {actionLabel ? (
         <Pressable onPress={onAction} accessibilityRole="button">
           <Text style={styles.sectionAction}>{actionLabel}</Text>
@@ -41,6 +45,7 @@ function SectionHeader({ title, actionLabel, onAction }) {
 
 export default function HomeScreen({ navigation }) {
   const { colors, isDark, toggleTheme } = useTheme();
+  const { unreadCount } = useAuth();
   const styles = createStyles(colors);
   const [featured, setFeatured] = useState([]);
   const [latest, setLatest] = useState([]);
@@ -130,6 +135,26 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.headerLogo}>
           <Logo />
         </View>
+        <Pressable
+          onPress={() => navigation.navigate('Notifications')}
+          style={({ pressed }) => [
+            styles.themeToggle,
+            pressed && styles.pressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="View notifications"
+        >
+          <Ionicons
+            name="notifications-outline"
+            size={20}
+            color={colors.primaryDark}
+          />
+          {unreadCount > 0 ? (
+            <View style={styles.bellBadge}>
+              <Text style={styles.bellBadgeText}>{unreadCount}</Text>
+            </View>
+          ) : null}
+        </Pressable>
         <Pressable
           onPress={toggleTheme}
           style={({ pressed }) => [
@@ -280,6 +305,11 @@ function createStyles(colors) {
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.lg,
   },
   headerLogo: {
     flex: 1,
@@ -293,12 +323,41 @@ function createStyles(colors) {
     borderColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  bellBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: RADIUS.pill,
+    backgroundColor: '#E11D48',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  bellBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
   },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: SPACING.md,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  sectionBar: {
+    width: 4,
+    height: 20,
+    borderRadius: RADIUS.pill,
+    backgroundColor: colors.primary,
   },
   sectionTitle: {
     fontSize: 17,

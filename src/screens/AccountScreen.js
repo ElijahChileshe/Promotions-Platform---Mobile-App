@@ -29,7 +29,8 @@ const THEME_OPTIONS = [
 export default function AccountScreen({ navigation }) {
   const { colors, preference, setPreference } = useTheme();
   const styles = createStyles(colors);
-  const { user, favorites, isRestoring, logout, refreshUser } = useAuth();
+  const { user, favorites, unreadCount, isRestoring, logout, refreshUser } =
+    useAuth();
 
   const [town, setTown] = useState('');
   const [name, setName] = useState('');
@@ -169,6 +170,52 @@ export default function AccountScreen({ navigation }) {
             </Text>
           ) : null}
         </View>
+      </View>
+
+      <View style={styles.card}>
+        <Pressable
+          onPress={() => navigation.navigate('NotificationPreferences')}
+          style={({ pressed }) => [styles.navRow, pressed && styles.pressed]}
+          accessibilityRole="button"
+        >
+          <View style={styles.navIconWrap}>
+            <Ionicons name="notifications-outline" size={19} color={colors.primaryDark} />
+          </View>
+          <View style={styles.navText}>
+            <Text style={styles.navTitle}>Notification preferences</Text>
+            <Text style={styles.navSubtitle}>
+              Towns, businesses, categories, prices, and frequency
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.faint} />
+        </Pressable>
+
+        <View style={styles.navDivider} />
+
+        <Pressable
+          onPress={() => navigation.navigate('Notifications')}
+          style={({ pressed }) => [styles.navRow, pressed && styles.pressed]}
+          accessibilityRole="button"
+        >
+          <View style={styles.navIconWrap}>
+            <Ionicons name="mail-outline" size={19} color={colors.primaryDark} />
+          </View>
+          <View style={styles.navText}>
+            <Text style={styles.navTitle}>Notifications</Text>
+            <Text style={styles.navSubtitle}>
+              {unreadCount > 0
+                ? `${unreadCount} unread promotion alert${unreadCount === 1 ? '' : 's'}`
+                : 'Your promotion alert history'}
+            </Text>
+          </View>
+          {unreadCount > 0 ? (
+            <View style={styles.unreadBadge}>
+              <Text style={styles.unreadBadgeText}>{unreadCount}</Text>
+            </View>
+          ) : (
+            <Ionicons name="chevron-forward" size={18} color={colors.faint} />
+          )}
+        </Pressable>
       </View>
 
       {notice ? (
@@ -410,6 +457,52 @@ function createStyles(colors) {
     savedList: {
       gap: SPACING.md,
       marginTop: SPACING.xs,
+    },
+    navRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: SPACING.md,
+      paddingVertical: SPACING.xs,
+    },
+    navDivider: {
+      height: 1,
+      backgroundColor: colors.border,
+      marginVertical: SPACING.sm,
+    },
+    navIconWrap: {
+      width: 40,
+      height: 40,
+      borderRadius: RADIUS.md,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    navText: {
+      flex: 1,
+      gap: 2,
+    },
+    navTitle: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: colors.text,
+    },
+    navSubtitle: {
+      fontSize: 13,
+      color: colors.muted,
+    },
+    unreadBadge: {
+      minWidth: 24,
+      height: 24,
+      borderRadius: RADIUS.pill,
+      backgroundColor: '#E11D48',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: SPACING.xs,
+    },
+    unreadBadgeText: {
+      color: '#FFFFFF',
+      fontSize: 12,
+      fontWeight: '800',
     },
     logoutButton: {
       flexDirection: 'row',

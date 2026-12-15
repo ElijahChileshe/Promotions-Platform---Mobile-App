@@ -283,9 +283,13 @@ function createStyles(colors) {
     backgroundColor: colors.background,
   },
   banner: {
-    width: '100%',
-    height: 200,
-    backgroundColor: '#F1F5F9',
+    width: 'auto',
+    height: 210,
+    marginHorizontal: SPACING.lg,
+    marginTop: SPACING.lg,
+    borderRadius: RADIUS.lg,
+    backgroundColor: colors.surfaceAlt,
+    overflow: 'hidden',
   },
   bannerPlaceholder: {
     alignItems: 'center',

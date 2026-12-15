@@ -4,6 +4,8 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useTheme } from '../context/ThemeContext';
 import BottomTabNavigator from './BottomTabNavigator';
 import LoginScreen from '../screens/LoginScreen';
+import NotificationsScreen from '../screens/NotificationsScreen';
+import NotificationPreferencesScreen from '../screens/NotificationPreferencesScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import PromotionDetailsScreen from '../screens/PromotionDetailsScreen';
 import BusinessDetailsScreen from '../screens/BusinessDetailsScreen';
@@ -52,6 +54,16 @@ export default function AppNavigator() {
         name="Register"
         component={RegisterScreen}
         options={{ title: 'Create account' }}
+      />
+      <Stack.Screen
+        name="NotificationPreferences"
+        component={NotificationPreferencesScreen}
+        options={{ title: 'Notification preferences' }}
+      />
+      <Stack.Screen
+        name="Notifications"
+        component={NotificationsScreen}
+        options={{ title: 'Notifications' }}
       />
     </Stack.Navigator>
   );

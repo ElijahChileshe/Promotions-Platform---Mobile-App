@@ -53,6 +53,11 @@ function createStyles(colors) {
     borderColor: colors.border,
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 2,
   },
   pressed: {
     opacity: 0.85,

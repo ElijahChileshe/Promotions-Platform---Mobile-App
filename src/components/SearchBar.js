@@ -69,7 +69,12 @@ function createStyles(colors) {
     borderColor: colors.border,
     borderRadius: RADIUS.pill,
     paddingHorizontal: SPACING.md,
-    height: 48,
+    height: 52,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
   },
   input: {
     flex: 1,

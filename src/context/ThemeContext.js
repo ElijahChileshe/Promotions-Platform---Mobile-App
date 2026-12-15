@@ -24,7 +24,9 @@ const ThemeContext = createContext({
 
 export function ThemeProvider({ children }) {
   const systemScheme = useColorScheme();
-  const [preference, setPreferenceState] = useState('system');
+  // Default to light: dark surfaces only appear when the user opts in.
+  const [preference, setPreferenceState] = useState('light');
+  const [isRestoring, setIsRestoring] = useState(true);
 
   useEffect(() => {
     SecureStore.getItemAsync(STORAGE_KEY)
@@ -33,7 +35,8 @@ export function ThemeProvider({ children }) {
           setPreferenceState(saved);
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setIsRestoring(false));
   }, []);
 
   const setPreference = useCallback((next) => {
@@ -59,10 +62,11 @@ export function ThemeProvider({ children }) {
       mode,
       preference,
       isDark,
+      isRestoring,
       setPreference,
       toggleTheme,
     }),
-    [isDark, mode, preference, setPreference, toggleTheme],
+    [isDark, mode, preference, isRestoring, setPreference, toggleTheme],
   );
 
   return (

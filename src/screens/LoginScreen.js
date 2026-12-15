@@ -156,6 +156,11 @@ function createStyles(colors) {
     form: {
       gap: SPACING.md,
       marginTop: SPACING.md,
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: RADIUS.lg,
+      padding: SPACING.lg,
     },
     primaryButton: {
       backgroundColor: colors.primary,

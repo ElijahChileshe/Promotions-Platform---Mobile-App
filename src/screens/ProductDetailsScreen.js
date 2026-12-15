@@ -210,9 +210,13 @@ function createStyles(colors) {
     backgroundColor: colors.background,
   },
   image: {
-    width: '100%',
-    height: 240,
-    backgroundColor: '#F1F5F9',
+    width: 'auto',
+    height: 250,
+    marginHorizontal: SPACING.lg,
+    marginTop: SPACING.lg,
+    borderRadius: RADIUS.lg,
+    backgroundColor: colors.surfaceAlt,
+    overflow: 'hidden',
   },
   imagePlaceholder: {
     alignItems: 'center',

@@ -1,14 +1,18 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
-import { SPACING } from '../constants/theme';
+import { RADIUS, SPACING } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 
-export default function EmptyState({ title, message }) {
+export default function EmptyState({ title, message, icon = 'pricetag-outline' }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   return (
     <View style={styles.container}>
+      <View style={styles.iconWrap}>
+        <Ionicons name={icon} size={26} color={colors.primaryDark} />
+      </View>
       <Text style={styles.title}>{title}</Text>
       {message ? <Text style={styles.message}>{message}</Text> : null}
     </View>
@@ -22,6 +26,15 @@ function createStyles(colors) {
     justifyContent: 'center',
     padding: SPACING.xl,
     gap: SPACING.sm,
+  },
+  iconWrap: {
+    width: 60,
+    height: 60,
+    borderRadius: RADIUS.pill,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: SPACING.xs,
   },
   title: {
     fontSize: 16,

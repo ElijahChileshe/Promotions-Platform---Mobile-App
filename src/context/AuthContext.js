@@ -4,9 +4,12 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
+import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import * as Notifications from 'expo-notifications';
 
 import { setCustomerToken } from '../api/apiClient';
 import {
@@ -15,27 +18,38 @@ import {
   listFavorites,
   loginCustomer,
   registerCustomer,
+  registerPushToken,
   removeFavorite,
 } from '../api/customerApi';
+import { listNotifications } from '../api/notificationApi';
+import { registerPushTokenIfPermitted } from '../utils/pushNotifications';
 
 const TOKEN_KEY = 'customer_token';
 
 const AuthContext = createContext({
   user: null,
   favorites: [],
+  unreadCount: 0,
   isFavorite: () => false,
   isRestoring: true,
   login: async () => {},
   register: async () => {},
   logout: async () => {},
   refreshUser: async () => null,
+  refreshUnreadCount: async () => 0,
   toggleFavorite: async () => false,
 });
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [favorites, setFavorites] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [isRestoring, setIsRestoring] = useState(true);
+  const userRef = useRef(null);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   const loadFavorites = useCallback(async () => {
     try {
@@ -48,13 +62,30 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  async function applySession(result) {
-    await SecureStore.setItemAsync(TOKEN_KEY, result.token);
-    setCustomerToken(result.token);
-    setUser(result.customer);
-    await loadFavorites();
-    return result.customer;
-  }
+  const refreshUnreadCount = useCallback(async () => {
+    try {
+      const result = await listNotifications({ page: 1, pageSize: 1 });
+      setUnreadCount(result.unreadCount ?? 0);
+      return result.unreadCount ?? 0;
+    } catch {
+      return 0;
+    }
+  }, []);
+
+  const applySession = useCallback(
+    async (result) => {
+      await SecureStore.setItemAsync(TOKEN_KEY, result.token);
+      setCustomerToken(result.token);
+      setUser(result.customer);
+      userRef.current = result.customer;
+      await loadFavorites();
+      await refreshUnreadCount();
+      // If push permission was granted earlier, refresh this device's token.
+      void registerPushTokenIfPermitted().catch(() => {});
+      return result.customer;
+    },
+    [loadFavorites, refreshUnreadCount],
+  );
 
   useEffect(() => {
     let active = true;
@@ -75,13 +106,18 @@ export function AuthProvider({ children }) {
         }
 
         setUser(customer);
+        userRef.current = customer;
         await loadFavorites();
+        await refreshUnreadCount();
+        void registerPushTokenIfPermitted().catch(() => {});
       } catch {
         await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
         setCustomerToken(null);
         if (active) {
           setUser(null);
+          userRef.current = null;
           setFavorites([]);
+          setUnreadCount(0);
         }
       } finally {
         if (active) {
@@ -93,14 +129,37 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [loadFavorites]);
+  }, [loadFavorites, refreshUnreadCount]);
+
+  // Keep the backend token current if Expo rotates it while signed in.
+  useEffect(() => {
+    if (!user) {
+      return undefined;
+    }
+
+    const subscription = Notifications.addPushTokenListener(async (event) => {
+      if (!userRef.current) {
+        return;
+      }
+      try {
+        await registerPushToken({
+          expoPushToken: event.data,
+          platform: Platform.OS,
+        });
+      } catch {
+        // Best-effort: the next launch re-registers if permitted.
+      }
+    });
+
+    return () => subscription.remove();
+  }, [user]);
 
   const login = useCallback(
     async (payload) => {
       const result = await loginCustomer(payload);
       return applySession(result);
     },
-    [loadFavorites],
+    [applySession],
   );
 
   const register = useCallback(
@@ -108,19 +167,22 @@ export function AuthProvider({ children }) {
       const result = await registerCustomer(payload);
       return applySession(result);
     },
-    [loadFavorites],
+    [applySession],
   );
 
   const logout = useCallback(async () => {
     await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
     setCustomerToken(null);
     setUser(null);
+    userRef.current = null;
     setFavorites([]);
+    setUnreadCount(0);
   }, []);
 
   const refreshUser = useCallback(async () => {
     const customer = await getCustomerMe();
     setUser(customer);
+    userRef.current = customer;
     return customer;
   }, []);
 
@@ -131,7 +193,7 @@ export function AuthProvider({ children }) {
 
   const toggleFavorite = useCallback(
     async (promotionId) => {
-      if (!user) {
+      if (!userRef.current) {
         return false;
       }
 
@@ -150,30 +212,34 @@ export function AuthProvider({ children }) {
       ]);
       return true;
     },
-    [user, isFavorite],
+    [isFavorite],
   );
 
   const value = useMemo(
     () => ({
       user,
       favorites,
+      unreadCount,
       isFavorite,
       isRestoring,
       login,
       register,
       logout,
       refreshUser,
+      refreshUnreadCount,
       toggleFavorite,
     }),
     [
       user,
       favorites,
+      unreadCount,
       isFavorite,
       isRestoring,
       login,
       register,
       logout,
       refreshUser,
+      refreshUnreadCount,
       toggleFavorite,
     ],
   );

@@ -24,9 +24,18 @@ export default function BottomTabNavigator() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.faint,
+        tabBarActiveBackgroundColor: colors.primarySoft,
+        tabBarItemStyle: {
+          borderRadius: 999,
+          marginHorizontal: 4,
+          marginVertical: 4,
+        },
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
+          height: 64,
+          paddingBottom: 8,
+          paddingTop: 6,
         },
         tabBarLabelStyle: {
           fontSize: 11,
