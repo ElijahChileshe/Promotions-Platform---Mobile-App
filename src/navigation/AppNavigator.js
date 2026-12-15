@@ -1,0 +1,58 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+
+import { useTheme } from '../context/ThemeContext';
+import BottomTabNavigator from './BottomTabNavigator';
+import LoginScreen from '../screens/LoginScreen';
+import RegisterScreen from '../screens/RegisterScreen';
+import PromotionDetailsScreen from '../screens/PromotionDetailsScreen';
+import BusinessDetailsScreen from '../screens/BusinessDetailsScreen';
+import ProductDetailsScreen from '../screens/ProductDetailsScreen';
+
+const Stack = createNativeStackNavigator();
+
+export default function AppNavigator() {
+  const { colors } = useTheme();
+
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: colors.card },
+        headerTintColor: colors.text,
+        headerTitleStyle: { fontWeight: '700' },
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
+      <Stack.Screen
+        name="Tabs"
+        component={BottomTabNavigator}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="PromotionDetails"
+        component={PromotionDetailsScreen}
+        options={{ title: 'Promotion' }}
+      />
+      <Stack.Screen
+        name="BusinessDetails"
+        component={BusinessDetailsScreen}
+        options={{ title: 'Business' }}
+      />
+      <Stack.Screen
+        name="ProductDetails"
+        component={ProductDetailsScreen}
+        options={{ title: 'Product' }}
+      />
+      <Stack.Screen
+        name="Login"
+        component={LoginScreen}
+        options={{ title: 'Sign in' }}
+      />
+      <Stack.Screen
+        name="Register"
+        component={RegisterScreen}
+        options={{ title: 'Create account' }}
+      />
+    </Stack.Navigator>
+  );
+}

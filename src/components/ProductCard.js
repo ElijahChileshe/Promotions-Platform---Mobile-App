@@ -1,0 +1,135 @@
+import React, { useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
+import { formatPrice, resolveImageUrl } from '../utils/format';
+
+export default function ProductCard({ product, onPress, style }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageUri = resolveImageUrl(product.imageUrl);
+  const hasPromo =
+    product.bestPrice !== null && product.bestPrice !== undefined;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed, style]}
+      accessibilityRole="button"
+      accessibilityLabel={`View product ${product.name}`}
+    >
+      <View style={styles.imageWrap}>
+        {imageUri && !imageFailed ? (
+          <Image
+            source={{ uri: imageUri }}
+            style={styles.image}
+            resizeMode="cover"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <View style={[styles.image, styles.imagePlaceholder]}>
+            <Ionicons name="cube-outline" size={24} color={colors.faint} />
+          </View>
+        )}
+        {hasPromo ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>On promo</Text>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.body}>
+        <Text style={styles.name} numberOfLines={2}>
+          {product.name}
+        </Text>
+        <Text style={styles.meta} numberOfLines={1}>
+          {product.category}
+          {product.business?.name ? ` · ${product.business.name}` : ''}
+        </Text>
+        <View style={styles.priceRow}>
+          <Text style={styles.price}>
+            {formatPrice(hasPromo ? product.bestPrice : product.regularPrice)}
+          </Text>
+          {hasPromo ? (
+            <Text style={styles.regularPrice}>
+              {formatPrice(product.regularPrice)}
+            </Text>
+          ) : null}
+        </View>
+      </View>
+    </Pressable>
+  );
+}
+
+function createStyles(colors) {
+  return StyleSheet.create({
+  card: {
+    backgroundColor: colors.card,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  imageWrap: {
+    position: 'relative',
+  },
+  image: {
+    width: '100%',
+    height: 110,
+    backgroundColor: '#F1F5F9',
+  },
+  imagePlaceholder: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badge: {
+    position: 'absolute',
+    top: SPACING.sm,
+    left: SPACING.sm,
+    backgroundColor: colors.primary,
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: SPACING.sm,
+    paddingVertical: 3,
+  },
+  badgeText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  body: {
+    padding: SPACING.md,
+    gap: 3,
+  },
+  name: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  meta: {
+    fontSize: 12,
+    color: colors.muted,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: SPACING.sm,
+    marginTop: 2,
+  },
+  price: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.primaryDark,
+  },
+  regularPrice: {
+    fontSize: 12,
+    color: colors.faint,
+    textDecorationLine: 'line-through',
+  },
+  });
+}

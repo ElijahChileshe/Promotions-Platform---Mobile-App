@@ -1,0 +1,344 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+import { RADIUS, SPACING } from '../constants/theme';
+import { useTheme } from '../context/ThemeContext';
+import BusinessCard from '../components/BusinessCard';
+import EmptyState from '../components/EmptyState';
+import ErrorMessage from '../components/ErrorMessage';
+import LoadingIndicator from '../components/LoadingIndicator';
+import Logo from '../components/Logo';
+import PromotionCard from '../components/PromotionCard';
+import SearchBar from '../components/SearchBar';
+import { getCategories } from '../api/categoryApi';
+import { listBusinesses } from '../api/businessApi';
+import { listPromotions } from '../api/promotionApi';
+import { getApiErrorMessage } from '../api/apiClient';
+
+function SectionHeader({ title, actionLabel, onAction }) {
+  const { colors } = useTheme();
+  const styles = createStyles(colors);
+  return (
+    <View style={styles.sectionHeader}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {actionLabel ? (
+        <Pressable onPress={onAction} accessibilityRole="button">
+          <Text style={styles.sectionAction}>{actionLabel}</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+export default function HomeScreen({ navigation }) {
+  const { colors, isDark, toggleTheme } = useTheme();
+  const styles = createStyles(colors);
+  const [featured, setFeatured] = useState([]);
+  const [latest, setLatest] = useState([]);
+  const [businesses, setBusinesses] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState('');
+
+  const load = useCallback(async () => {
+    const results = await Promise.allSettled([
+      listPromotions({ sort: 'endingSoon', page: 1, pageSize: 8 }),
+      listPromotions({ sort: 'newest', page: 1, pageSize: 5 }),
+      listBusinesses({ sort: 'promotions', page: 1, pageSize: 5 }),
+      getCategories(),
+    ]);
+
+    const [featuredResult, latestResult, businessesResult, categoriesResult] = results;
+
+    if (featuredResult.status === 'fulfilled') {
+      setFeatured(featuredResult.value.promotions);
+    }
+    if (latestResult.status === 'fulfilled') {
+      setLatest(latestResult.value.promotions);
+    }
+    if (businessesResult.status === 'fulfilled') {
+      setBusinesses(businessesResult.value.businesses);
+    }
+    if (categoriesResult.status === 'fulfilled') {
+      setCategories(categoriesResult.value);
+    }
+
+    const firstFailure = results.find((result) => result.status === 'rejected');
+    if (firstFailure) {
+      setError(
+        getApiErrorMessage(
+          firstFailure.reason,
+          'Unable to load promotions right now. Please try again.',
+        ),
+      );
+    } else {
+      setError('');
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    (async () => {
+      await load();
+      if (active) {
+        setIsLoading(false);
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [load]);
+
+  async function handleRefresh() {
+    setIsRefreshing(true);
+    await load();
+    setIsRefreshing(false);
+  }
+
+  if (isLoading) {
+    return <LoadingIndicator label="Loading promotions…" />;
+  }
+
+  const hasAnyData =
+    featured.length > 0 || latest.length > 0 || businesses.length > 0;
+
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={handleRefresh}
+          colors={[colors.primary]}
+        />
+      }
+    >
+      <View style={styles.header}>
+        <View style={styles.headerLogo}>
+          <Logo />
+        </View>
+        <Pressable
+          onPress={toggleTheme}
+          style={({ pressed }) => [
+            styles.themeToggle,
+            pressed && styles.pressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+        >
+          <Ionicons
+            name={isDark ? 'sunny-outline' : 'moon-outline'}
+            size={20}
+            color={colors.primaryDark}
+          />
+        </Pressable>
+      </View>
+
+      <SearchBar
+        placeholder="Search promotions, products, shops…"
+        onSearch={(text) => navigation.navigate('Explore', { query: text })}
+      />
+
+      {error ? (
+        <ErrorMessage
+          message={error}
+          onRetry={() => {
+            setIsLoading(true);
+            load().finally(() => setIsLoading(false));
+          }}
+        />
+      ) : null}
+
+      {!hasAnyData && !error ? (
+        <EmptyState
+          title="No promotions available yet"
+          message="Check back soon — retailers publish new deals regularly."
+        />
+      ) : null}
+
+      {categories.length > 0 ? (
+        <View>
+          <SectionHeader title="Categories" />
+          <FlatList
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            data={categories}
+            keyExtractor={(item) => item.name}
+            contentContainerStyle={styles.chipRow}
+            renderItem={({ item }) => (
+              <Pressable
+                onPress={() => navigation.navigate('Explore', { category: item.name })}
+                style={({ pressed }) => [
+                  styles.categoryChip,
+                  pressed && styles.pressed,
+                ]}
+                accessibilityRole="button"
+              >
+                <Text style={styles.categoryChipText}>{item.name}</Text>
+              </Pressable>
+            )}
+          />
+        </View>
+      ) : null}
+
+      {featured.length > 0 ? (
+        <View>
+          <SectionHeader
+            title="Featured — ending soon"
+            actionLabel="See all"
+            onAction={() => navigation.navigate('Explore', { sort: 'endingSoon' })}
+          />
+          <FlatList
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            data={featured}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.carousel}
+            renderItem={({ item }) => (
+              <PromotionCard
+                promotion={item}
+                style={styles.carouselCard}
+                onPress={() =>
+                  navigation.navigate('PromotionDetails', { id: item.id })
+                }
+              />
+            )}
+          />
+        </View>
+      ) : null}
+
+      {businesses.length > 0 ? (
+        <View>
+          <SectionHeader
+            title="Popular businesses"
+            actionLabel="See all"
+            onAction={() => navigation.navigate('Businesses')}
+          />
+          <View style={styles.stack}>
+            {businesses.map((business) => (
+              <BusinessCard
+                key={business.id}
+                business={business}
+                onPress={() =>
+                  navigation.navigate('BusinessDetails', { id: business.id })
+                }
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
+
+      {latest.length > 0 ? (
+        <View>
+          <SectionHeader
+            title="Latest promotions"
+            actionLabel="See all"
+            onAction={() => navigation.navigate('Explore')}
+          />
+          <View style={styles.stack}>
+            {latest.map((promotion) => (
+              <PromotionCard
+                key={promotion.id}
+                promotion={promotion}
+                onPress={() =>
+                  navigation.navigate('PromotionDetails', { id: promotion.id })
+                }
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </ScrollView>
+  );
+}
+
+function createStyles(colors) {
+  return StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    padding: SPACING.lg,
+    paddingBottom: SPACING.xl * 2,
+    gap: SPACING.xl,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+  headerLogo: {
+    flex: 1,
+  },
+  themeToggle: {
+    width: 42,
+    height: 42,
+    borderRadius: RADIUS.pill,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: SPACING.md,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: colors.text,
+  },
+  sectionAction: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
+  chipRow: {
+    gap: SPACING.sm,
+    paddingRight: SPACING.lg,
+  },
+  categoryChip: {
+    backgroundColor: colors.primarySoft,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    borderRadius: RADIUS.pill,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.sm,
+  },
+  categoryChipText: {
+    color: colors.primaryDark,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  pressed: {
+    opacity: 0.75,
+  },
+  carousel: {
+    gap: SPACING.md,
+    paddingRight: SPACING.lg,
+  },
+  carouselCard: {
+    width: 260,
+  },
+  stack: {
+    gap: SPACING.md,
+  },
+  });
+}
