@@ -18,7 +18,8 @@ export default function FlashMessage({ tone = 'success', message, onDismiss }) {
   return (
     <View
       style={[styles.container, isError ? styles.errorContainer : styles.successContainer]}
-      accessibilityRole={isError ? 'alert' : 'status'}
+      accessibilityRole={isError ? 'alert' : undefined}
+      accessibilityLiveRegion={isError ? 'assertive' : 'polite'}
     >
       <Ionicons
         name={isError ? 'alert-circle-outline' : 'checkmark-circle-outline'}

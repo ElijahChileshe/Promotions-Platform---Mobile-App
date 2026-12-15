@@ -56,13 +56,21 @@ export default function AccountScreen({ navigation }) {
       await refreshUser();
       setNotice({ tone: 'success', message: 'Profile saved.' });
     } catch (requestError) {
-      setNotice({
-        tone: 'error',
-        message: getApiErrorMessage(
-          requestError,
-          'Unable to save your profile right now. Please try again.',
-        ),
-      });
+      if (requestError?.response?.status === 401) {
+        await logout();
+        setNotice({
+          tone: 'error',
+          message: 'Your session has expired. Please sign in again.',
+        });
+      } else {
+        setNotice({
+          tone: 'error',
+          message: getApiErrorMessage(
+            requestError,
+            'Unable to save your profile right now. Please try again.',
+          ),
+        });
+      }
     } finally {
       setIsSaving(false);
     }

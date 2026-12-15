@@ -188,7 +188,8 @@ function createStyles(colors) {
     content: {
       flexGrow: 1,
       padding: SPACING.xl,
-      justifyContent: 'center',
+      paddingTop: SPACING.xl * 2,
+      justifyContent: 'flex-start',
       gap: SPACING.md,
     },
     hero: {

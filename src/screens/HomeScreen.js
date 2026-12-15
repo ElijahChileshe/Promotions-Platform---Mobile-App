@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -46,6 +47,8 @@ function SectionHeader({ title, actionLabel, onAction }) {
 export default function HomeScreen({ navigation }) {
   const { colors, isDark, toggleTheme } = useTheme();
   const { unreadCount } = useAuth();
+  const { width: windowWidth } = useWindowDimensions();
+  const carouselCardWidth = Math.min(280, Math.max(220, windowWidth * 0.78));
   const styles = createStyles(colors);
   const [featured, setFeatured] = useState([]);
   const [latest, setLatest] = useState([]);
@@ -235,7 +238,7 @@ export default function HomeScreen({ navigation }) {
             renderItem={({ item }) => (
               <PromotionCard
                 promotion={item}
-                style={styles.carouselCard}
+                style={[styles.carouselCard, { width: carouselCardWidth }]}
                 onPress={() =>
                   navigation.navigate('PromotionDetails', { id: item.id })
                 }

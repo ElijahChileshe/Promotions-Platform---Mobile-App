@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -32,6 +33,8 @@ const SORT_OPTIONS = [
 export default function ProductsScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
+  const { width: windowWidth } = useWindowDimensions();
+  const columns = windowWidth < 340 ? 1 : 2;
   const [searchInput, setSearchInput] = useState('');
   const search = useDebouncedValue(searchInput, 350);
   const [category, setCategory] = useState('');
@@ -220,9 +223,10 @@ export default function ProductsScreen({ navigation }) {
         />
       ) : (
         <FlatList
+          key={`products-grid-${columns}`}
           data={products}
           keyExtractor={(item) => item.id}
-          numColumns={2}
+          numColumns={columns}
           columnWrapperStyle={styles.gridRow}
           contentContainerStyle={styles.grid}
           renderItem={({ item }) => (

@@ -31,11 +31,21 @@ export default function Logo({ variant = 'row' }) {
   return (
     <View style={styles.row}>
       <Image source={logoSource} style={styles.rowIcon} resizeMode="cover" />
-      <View>
-        <Text style={[styles.rowTitle, { color: colors.text }]}>
+      <View style={styles.rowText}>
+        <Text
+          style={[styles.rowTitle, { color: colors.text }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+        >
           Promotions Platform
         </Text>
-        <Text style={[styles.rowTagline, { color: colors.muted }]}>
+        <Text
+          style={[styles.rowTagline, { color: colors.muted }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+        >
           Deals near you, across Zambia
         </Text>
       </View>
@@ -48,6 +58,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING.md,
+    minWidth: 0,
+  },
+  rowText: {
+    flexShrink: 1,
+    minWidth: 0,
   },
   rowIcon: {
     width: 44,

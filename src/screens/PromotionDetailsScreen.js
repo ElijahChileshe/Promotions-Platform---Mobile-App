@@ -457,7 +457,7 @@ function createStyles(colors) {
     width: 52,
     height: 52,
     borderRadius: RADIUS.md,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: colors.surfaceAlt,
   },
   itemPlaceholder: {
     alignItems: 'center',

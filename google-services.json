@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1019687422205",
+    "project_id": "promotions-platform-zm",
+    "storage_bucket": "promotions-platform-zm.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1019687422205:android:895725ed42ce481a0d1694",
+        "android_client_info": {
+          "package_name": "com.promotionsplatform.customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCE_y7Dl3Kx5rbdePmWtbLIrpgLTeuqc8s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

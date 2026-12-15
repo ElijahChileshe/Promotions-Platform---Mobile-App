@@ -42,7 +42,7 @@ export function getApiErrorMessage(error, fallback) {
   }
 
   if (error?.message === 'Network Error') {
-    return 'Cannot reach the promotions server. Check the API URL configuration and that the backend is running.';
+    return `Cannot reach the promotions server at ${baseURL}. Make sure the backend is running, this phone and the computer are on the same Wi-Fi, and ports 5000/8081 are allowed through the firewall.`;
   }
 
   return fallback;

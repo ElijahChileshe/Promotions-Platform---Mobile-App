@@ -54,9 +54,16 @@ async function fetchAndRegisterToken() {
     Constants.expoConfig?.extra?.eas?.projectId ??
     Constants.easConfig?.projectId;
 
-  const { data: token } = await Notifications.getExpoPushTokenAsync(
-    projectId ? { projectId } : undefined,
-  );
+  let token;
+  try {
+    ({ data: token } = await Notifications.getExpoPushTokenAsync(
+      projectId ? { projectId } : undefined,
+    ));
+  } catch (error) {
+    throw new Error(
+      'Push notifications are not set up for this build yet (missing Firebase configuration — google-services.json). See “Push setup (Firebase)” in the mobile app README.',
+    );
+  }
 
   await registerPushToken({
     expoPushToken: token,
@@ -96,6 +103,12 @@ export async function requestPushPermissionAndRegister() {
   if (!Device.isDevice) {
     throw new Error(
       'Push notifications need a real phone — they are not available in simulators or in Expo Go on Android. Use a development build on a physical device.',
+    );
+  }
+
+  if (String(Constants.executionEnvironment) === 'storeClient') {
+    throw new Error(
+      'Remote push is not available in Expo Go. Install the development-build APK (see README §2B), open it with Metro running, then enable notifications again.',
     );
   }
 

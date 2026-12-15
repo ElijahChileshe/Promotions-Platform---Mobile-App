@@ -86,8 +86,8 @@ function createStyles(colors) {
   },
   image: {
     width: '100%',
-    height: 110,
-    backgroundColor: '#F1F5F9',
+    aspectRatio: 4 / 3,
+    backgroundColor: colors.surfaceAlt,
   },
   imagePlaceholder: {
     alignItems: 'center',

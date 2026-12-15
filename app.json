@@ -16,6 +16,7 @@
     },
     "android": {
       "package": "com.promotionsplatform.customer",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#059669"

@@ -70,7 +70,9 @@ export default function LoginScreen({ navigation }) {
 
         <Text style={styles.title}>Welcome back</Text>
         <Text style={styles.subtitle}>
-          Sign in to save promotions and pick up where you left off.
+          Sign in to save promotions and pick up where you left off. Use your
+          customer account — retailer teams sign in on the web app with their
+          separate accounts.
         </Text>
 
         {submitError ? <ErrorMessage message={submitError} /> : null}
@@ -134,7 +136,8 @@ function createStyles(colors) {
     content: {
       flexGrow: 1,
       padding: SPACING.xl,
-      justifyContent: 'center',
+      paddingTop: SPACING.xl * 2,
+      justifyContent: 'flex-start',
       gap: SPACING.md,
     },
     hero: {
