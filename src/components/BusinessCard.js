@@ -4,16 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { RADIUS, SPACING } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
+import BusinessLogo from './BusinessLogo';
 
 export default function BusinessCard({ business, onPress, style }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const cities = (business.cities ?? []).join(' · ');
-  const initials = (business.name ?? '?')
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join('');
 
   return (
     <Pressable
@@ -22,9 +18,7 @@ export default function BusinessCard({ business, onPress, style }) {
       accessibilityRole="button"
       accessibilityLabel={`View business ${business.name}`}
     >
-      <View style={styles.avatar}>
-        <Text style={styles.avatarText}>{initials || 'B'}</Text>
-      </View>
+      <BusinessLogo business={business} size={48} />
       <View style={styles.body}>
         <Text style={styles.name} numberOfLines={1}>
           {business.name}
@@ -61,19 +55,6 @@ function createStyles(colors) {
   },
   pressed: {
     opacity: 0.85,
-  },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: RADIUS.md,
-    backgroundColor: colors.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    color: colors.primaryDark,
-    fontWeight: '800',
-    fontSize: 15,
   },
   body: {
     flex: 1,

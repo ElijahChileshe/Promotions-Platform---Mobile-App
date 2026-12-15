@@ -14,6 +14,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import EmptyState from '../components/EmptyState';
 import ErrorMessage from '../components/ErrorMessage';
+import BusinessLogo from '../components/BusinessLogo';
 import LoadingIndicator from '../components/LoadingIndicator';
 import { getPromotion } from '../api/promotionApi';
 import { getApiErrorMessage } from '../api/apiClient';
@@ -141,9 +142,7 @@ export default function PromotionDetailsScreen({ navigation, route }) {
             ]}
             accessibilityRole="button"
           >
-            <View style={styles.businessAvatar}>
-              <Ionicons name="business-outline" size={18} color={colors.primaryDark} />
-            </View>
+            <BusinessLogo business={promotion.business} size={40} />
             <View style={styles.businessText}>
               <Text style={styles.businessName}>{promotion.business.name}</Text>
               <Text style={styles.businessHint}>View business</Text>

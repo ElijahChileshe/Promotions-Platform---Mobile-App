@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SPACING } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import BusinessLogo from '../components/BusinessLogo';
 import EmptyState from '../components/EmptyState';
 import ErrorMessage from '../components/ErrorMessage';
 import FlashMessage from '../components/FlashMessage';
@@ -548,11 +549,7 @@ export default function NotificationPreferencesScreen({ navigation }) {
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                 >
-                  <View style={styles.businessAvatar}>
-                    <Text style={styles.businessAvatarText}>
-                      {(business.name ?? '?').split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('')}
-                    </Text>
-                  </View>
+                  <BusinessLogo business={business} size={40} />
                   <View style={styles.businessBody}>
                     <Text style={styles.businessName} numberOfLines={1}>{business.name}</Text>
                     <Text style={styles.businessMeta} numberOfLines={1}>

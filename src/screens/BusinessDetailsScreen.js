@@ -6,6 +6,7 @@ import { RADIUS, SPACING } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import EmptyState from '../components/EmptyState';
 import ErrorMessage from '../components/ErrorMessage';
+import BusinessLogo from '../components/BusinessLogo';
 import LoadingIndicator from '../components/LoadingIndicator';
 import PromotionCard from '../components/PromotionCard';
 import { getBusiness } from '../api/businessApi';
@@ -65,11 +66,7 @@ export default function BusinessDetailsScreen({ navigation, route }) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.headerCard}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {(business.name ?? '?').split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('')}
-          </Text>
-        </View>
+        <BusinessLogo business={business} size={60} />
         <View style={styles.headerBody}>
           <Text style={styles.name}>{business.name}</Text>
           <Text style={styles.meta}>

@@ -14,6 +14,7 @@ import {
   formatPrice,
   resolveImageUrl,
 } from '../utils/format';
+import BusinessLogo from './BusinessLogo';
 
 /**
  * Customer promotion card. Prices and discounts always come from the
@@ -88,10 +89,15 @@ export default function PromotionCard({ promotion, onPress, style }) {
         <Text style={styles.title} numberOfLines={2}>
           {promotion.title}
         </Text>
-        <Text style={styles.business} numberOfLines={1}>
-          {promotion.business?.name ?? ''}
-          {townsLabel ? ` · ${townsLabel}` : ''}
-        </Text>
+        <View style={styles.businessRow}>
+          {promotion.business?.logoUrl ? (
+            <BusinessLogo business={promotion.business} size={20} />
+          ) : null}
+          <Text style={styles.business} numberOfLines={1}>
+            {promotion.business?.name ?? ''}
+            {townsLabel ? ` · ${townsLabel}` : ''}
+          </Text>
+        </View>
 
         {item ? (
           <View style={styles.priceRow}>
@@ -177,7 +183,13 @@ function createStyles(colors) {
     fontWeight: '700',
     color: colors.text,
   },
+  businessRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.xs,
+  },
   business: {
+    flexShrink: 1,
     fontSize: 12,
     color: colors.muted,
   },

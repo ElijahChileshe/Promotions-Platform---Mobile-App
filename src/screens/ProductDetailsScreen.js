@@ -6,6 +6,7 @@ import { RADIUS, SPACING } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import EmptyState from '../components/EmptyState';
 import ErrorMessage from '../components/ErrorMessage';
+import BusinessLogo from '../components/BusinessLogo';
 import LoadingIndicator from '../components/LoadingIndicator';
 import { getProduct } from '../api/productApi';
 import { getApiErrorMessage } from '../api/apiClient';
@@ -124,9 +125,7 @@ export default function ProductDetailsScreen({ navigation, route }) {
             style={({ pressed }) => [styles.businessRow, pressed && styles.pressed]}
             accessibilityRole="button"
           >
-            <View style={styles.businessAvatar}>
-              <Ionicons name="business-outline" size={18} color={colors.primaryDark} />
-            </View>
+            <BusinessLogo business={product.business} size={40} />
             <View style={styles.businessText}>
               <Text style={styles.businessName}>{product.business.name}</Text>
               <Text style={styles.businessHint}>View business</Text>

@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { RADIUS, SPACING } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import BusinessLogo from '../components/BusinessLogo';
 import EmptyState from '../components/EmptyState';
 import ErrorMessage from '../components/ErrorMessage';
 import LoadingIndicator from '../components/LoadingIndicator';
@@ -211,11 +212,15 @@ export default function NotificationsScreen({ navigation }) {
               accessibilityRole="button"
             >
               <View style={styles.iconWrap}>
-                <Ionicons
-                  name={item.type === 'immediate' ? 'flash-outline' : 'mail-outline'}
-                  size={20}
-                  color={colors.primaryDark}
-                />
+                {item.business?.logoUrl ? (
+                  <BusinessLogo business={item.business} size={42} />
+                ) : (
+                  <Ionicons
+                    name={item.type === 'immediate' ? 'flash-outline' : 'mail-outline'}
+                    size={20}
+                    color={colors.primaryDark}
+                  />
+                )}
                 {!item.isRead ? <View style={styles.unreadDot} /> : null}
               </View>
               <View style={styles.body}>
