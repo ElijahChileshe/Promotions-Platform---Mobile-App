@@ -19,6 +19,7 @@ import PromotionCard from '../components/PromotionCard';
 import TextField from '../components/TextField';
 import { updateCustomerMe } from '../api/customerApi';
 import { getApiErrorMessage } from '../api/apiClient';
+import { listFollowedBusinesses } from '../api/followApi';
 
 const THEME_OPTIONS = [
   { value: 'light', label: 'Light', icon: 'sunny-outline' },
@@ -36,12 +37,25 @@ export default function AccountScreen({ navigation }) {
   const [name, setName] = useState('');
   const [notice, setNotice] = useState(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [followedBusinesses, setFollowedBusinesses] = useState([]);
 
   useEffect(() => {
     if (user) {
       setTown(user.town ?? '');
       setName(user.name ?? '');
     }
+  }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    if (!user) { setFollowedBusinesses([]); return () => { active = false; }; }
+    (async () => {
+      try {
+        const items = await listFollowedBusinesses();
+        if (active) setFollowedBusinesses(items);
+      } catch {}
+    })();
+    return () => { active = false; };
   }, [user]);
 
   async function handleSaveProfile() {
@@ -267,6 +281,26 @@ export default function AccountScreen({ navigation }) {
       </View>
 
       {themeSelector}
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Followed businesses ({followedBusinesses.length})</Text>
+        {followedBusinesses.length === 0 ? (
+          <Text style={styles.cardHint}>Follow businesses to see their updates in your feed.</Text>
+        ) : (
+          <View style={{ gap: 10, marginTop: SPACING.sm }}>
+            {followedBusinesses.slice(0, 8).map((b) => (
+              <Pressable key={b.id} onPress={() => navigation.navigate('BusinessDetails', { id: b.id })} style={({ pressed }) => [styles.navRow, pressed && styles.pressed]}>
+                <View style={styles.navIconWrap}><Ionicons name="storefront-outline" size={18} color={colors.primaryDark} /></View>
+                <View style={styles.navText}>
+                  <Text style={styles.navTitle}>{b.name}</Text>
+                  <Text style={styles.navSubtitle}>{b.followerCount ?? 0} followers</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.faint} />
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </View>
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>

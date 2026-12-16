@@ -39,6 +39,7 @@ export default function ProductsScreen({ navigation }) {
   const search = useDebouncedValue(searchInput, 350);
   const [category, setCategory] = useState('');
   const [sort, setSort] = useState('newest');
+  const [visibility, setVisibility] = useState('');
 
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -67,13 +68,14 @@ export default function ProductsScreen({ navigation }) {
         search: search || undefined,
         category: category || undefined,
         sort,
+        visibility: visibility || undefined,
         page: targetPage,
         pageSize: PAGE_SIZE,
       }),
-    [search, category, sort],
+    [search, category, sort, visibility],
   );
 
-  const filterKey = [search, category, sort].join('|');
+  const filterKey = [search, category, sort, visibility].join('|');
 
   useEffect(() => {
     let active = true;
@@ -197,6 +199,34 @@ export default function ProductsScreen({ navigation }) {
               <Pressable
                 onPress={() => setSort(item.value)}
                 style={[styles.chip, styles.sortChip, active && styles.chipActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+              >
+                <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          }}
+        />
+
+        <FlatList
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          data={[
+            { value: '', label: 'All products' },
+            { value: 'featured', label: 'Featured' },
+            { value: 'new_arrival', label: 'New arrivals' },
+            { value: 'regular', label: 'Regular' },
+          ]}
+          keyExtractor={(item) => item.value || 'all-vis'}
+          contentContainerStyle={styles.chipRow}
+          renderItem={({ item }) => {
+            const active = visibility === item.value;
+            return (
+              <Pressable
+                onPress={() => setVisibility(item.value)}
+                style={[styles.chip, active && styles.chipActive]}
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
               >

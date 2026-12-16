@@ -13,6 +13,7 @@ export default function ProductCard({ product, onPress, style }) {
   const imageUri = resolveImageUrl(product.imageUrl);
   const hasPromo =
     product.bestPrice !== null && product.bestPrice !== undefined;
+  const visibility = product.visibility;
 
   return (
     <Pressable
@@ -37,6 +38,16 @@ export default function ProductCard({ product, onPress, style }) {
         {hasPromo ? (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>On promo</Text>
+          </View>
+        ) : null}
+        {!hasPromo && visibility === 'new_arrival' ? (
+          <View style={[styles.badge, styles.newBadge]}>
+            <Text style={styles.badgeText}>New arrival</Text>
+          </View>
+        ) : null}
+        {!hasPromo && visibility === 'featured' ? (
+          <View style={[styles.badge, styles.featuredBadge]}>
+            <Text style={styles.badgeText}>Featured</Text>
           </View>
         ) : null}
       </View>
@@ -101,6 +112,12 @@ function createStyles(colors) {
     borderRadius: RADIUS.pill,
     paddingHorizontal: SPACING.sm,
     paddingVertical: 3,
+  },
+  newBadge: {
+    backgroundColor: '#0EA5E9',
+  },
+  featuredBadge: {
+    backgroundColor: '#D97706',
   },
   badgeText: {
     color: '#FFFFFF',

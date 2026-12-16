@@ -25,6 +25,7 @@ import { getCategories } from '../api/categoryApi';
 import { listBusinesses } from '../api/businessApi';
 import { listPromotions } from '../api/promotionApi';
 import { getApiErrorMessage } from '../api/apiClient';
+import { getCustomerFeed, getPublicFeed } from '../api/feedApi';
 
 function SectionHeader({ title, actionLabel, onAction }) {
   const { colors } = useTheme();
@@ -54,6 +55,7 @@ export default function HomeScreen({ navigation }) {
   const [latest, setLatest] = useState([]);
   const [businesses, setBusinesses] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [feedItems, setFeedItems] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -64,9 +66,12 @@ export default function HomeScreen({ navigation }) {
       listPromotions({ sort: 'newest', page: 1, pageSize: 5 }),
       listBusinesses({ sort: 'promotions', page: 1, pageSize: 5 }),
       getCategories(),
+      (async () => {
+        try { return await getCustomerFeed(12); } catch { return await getPublicFeed(12); }
+      })(),
     ]);
 
-    const [featuredResult, latestResult, businessesResult, categoriesResult] = results;
+    const [featuredResult, latestResult, businessesResult, categoriesResult, feedResult] = results;
 
     if (featuredResult.status === 'fulfilled') {
       setFeatured(featuredResult.value.promotions);
@@ -79,6 +84,9 @@ export default function HomeScreen({ navigation }) {
     }
     if (categoriesResult.status === 'fulfilled') {
       setCategories(categoriesResult.value);
+    }
+    if (feedResult && feedResult.status === 'fulfilled') {
+      setFeedItems(feedResult.value ?? []);
     }
 
     const firstFailure = results.find((result) => result.status === 'rejected');
@@ -265,6 +273,40 @@ export default function HomeScreen({ navigation }) {
                 }
               />
             ))}
+          </View>
+        </View>
+      ) : null}
+
+      {feedItems.length > 0 ? (
+        <View>
+          <SectionHeader title="Latest updates" />
+          <View style={styles.stack}>
+            {feedItems.slice(0, 6).map((item) => {
+              if (item.type === 'announcement') {
+                return (
+                  <Pressable key={`a-${item.id}`} onPress={() => item.announcement?.business?.id && navigation.navigate('BusinessDetails', { id: item.announcement.business.id })} style={({ pressed }) => [styles.feedCard, pressed && { opacity: 0.85 }]}>
+                    <Text style={styles.feedType}>Announcement</Text>
+                    <Text style={styles.feedTitle}>{item.announcement?.title}</Text>
+                    <Text style={styles.feedMeta}>{item.announcement?.business?.name ?? ''}</Text>
+                  </Pressable>
+                );
+              }
+              if (item.type === 'product') {
+                return (
+                  <Pressable key={`p-${item.id}`} onPress={() => navigation.navigate('ProductDetails', { id: item.product.id })} style={({ pressed }) => [styles.feedCard, pressed && { opacity: 0.85 }]}>
+                    <Text style={styles.feedType}>New product</Text>
+                    <Text style={styles.feedTitle}>{item.product?.name}</Text>
+                    <Text style={styles.feedMeta}>{item.product?.business?.name ?? ''}</Text>
+                  </Pressable>
+                );
+              }
+              if (item.type === 'promotion') {
+                return (
+                  <PromotionCard key={`promo-${item.id}`} promotion={item.promotion} onPress={() => navigation.navigate('PromotionDetails', { id: item.promotion.id })} />
+                );
+              }
+              return null;
+            })}
           </View>
         </View>
       ) : null}

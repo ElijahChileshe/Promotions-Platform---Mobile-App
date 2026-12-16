@@ -87,6 +87,7 @@ export default function ExploreScreen({ navigation, route }) {
   const [categories, setCategories] = useState([]);
   const [cities, setCities] = useState([]);
   const [businessOptions, setBusinessOptions] = useState([]);
+  const [matchedBusinesses, setMatchedBusinesses] = useState([]);
 
   // React to searches/categories handed over from Home.
   useEffect(() => {
@@ -128,6 +129,23 @@ export default function ExploreScreen({ navigation, route }) {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!debouncedSearch) {
+      setMatchedBusinesses([]);
+      return () => { active = false; };
+    }
+    (async () => {
+      try {
+        const result = await listBusinesses({ search: debouncedSearch, page: 1, pageSize: 5, sort: 'name' });
+        if (active) setMatchedBusinesses(result.businesses ?? []);
+      } catch {
+        if (active) setMatchedBusinesses([]);
+      }
+    })();
+    return () => { active = false; };
+  }, [debouncedSearch]);
 
   const fetchPage = useCallback(
     async (targetPage) => {
@@ -284,7 +302,7 @@ export default function ExploreScreen({ navigation, route }) {
         <SearchBar
           value={searchInput}
           onChangeText={setSearchInput}
-          placeholder="Search promotions or products…"
+          placeholder="Search promotions or business name…"
         />
 
         <FilterChips
@@ -323,16 +341,43 @@ export default function ExploreScreen({ navigation, route }) {
         <LoadingIndicator label="Loading promotions…" />
       ) : error ? (
         <ErrorMessage message={error} onRetry={retryInitial} />
-      ) : promotions.length === 0 ? (
+      ) : promotions.length === 0 && matchedBusinesses.length === 0 ? (
         <EmptyState
-          title="No promotions match your filters"
-          message="Try a different search term, category, or town."
+          title="No results match your filters"
+          message="Try a different search term, business name, category, or town."
         />
       ) : (
         <FlatList
           data={promotions}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}
+          ListHeaderComponent={
+            matchedBusinesses.length > 0 ? (
+              <View style={styles.matchSection}>
+                <Text style={styles.matchTitle}>Businesses</Text>
+                {matchedBusinesses.map((business) => (
+                  <Pressable
+                    key={business.id}
+                    onPress={() => navigation.navigate('BusinessDetails', { id: business.id })}
+                    style={({ pressed }) => [styles.businessMatch, pressed && { opacity: 0.85 }]}
+                    accessibilityRole="button"
+                  >
+                    <View style={styles.businessMatchAvatar}>
+                      <Text style={styles.businessMatchAvatarText}>{(business.name || '?').charAt(0).toUpperCase()}</Text>
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.businessMatchName} numberOfLines={1}>{business.name}</Text>
+                      <Text style={styles.businessMatchMeta} numberOfLines={1}>
+                        {(business.cities ?? []).join(' · ') || 'Zambia'} · {business.promotionCount} active promotion{business.promotionCount === 1 ? '' : 's'}
+                      </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.faint} />
+                  </Pressable>
+                ))}
+                {promotions.length > 0 ? <Text style={styles.matchTitle}>Promotions</Text> : null}
+              </View>
+            ) : null
+          }
           renderItem={({ item }) => (
             <PromotionCard
               promotion={item}
@@ -453,6 +498,49 @@ function createStyles(colors) {
     color: colors.primaryDark,
     fontWeight: '700',
     fontSize: 14,
+  },
+  matchSection: {
+    gap: SPACING.sm,
+    marginBottom: SPACING.sm,
+  },
+  matchTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.text,
+    marginTop: SPACING.xs,
+  },
+  businessMatch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.md,
+  },
+  businessMatchAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: RADIUS.md,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  businessMatchAvatarText: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.primaryDark,
+  },
+  businessMatchName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.text,
+  },
+  businessMatchMeta: {
+    fontSize: 12,
+    color: colors.muted,
+    marginTop: 2,
   },
   });
 }
