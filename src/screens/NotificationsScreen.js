@@ -24,7 +24,7 @@ import {
   markNotificationRead,
 } from '../api/notificationApi';
 import { getApiErrorMessage } from '../api/apiClient';
-import { formatPromotionDateTime } from '../utils/format';
+import { formatDateTime } from '../utils/format';
 
 const PAGE_SIZE = 15;
 
@@ -232,7 +232,7 @@ export default function NotificationsScreen({ navigation }) {
                 </Text>
                 <Text style={styles.notifMeta}>
                   {item.business?.name ? `${item.business.name} · ` : ''}
-                  {formatPromotionDateTime(item.createdAt)}
+                  {formatDateTime(item.createdAt)}
                   {item.type !== 'immediate' ? ` · ${item.type} digest` : ''}
                 </Text>
               </View>
