@@ -10,6 +10,8 @@ import RegisterScreen from '../screens/RegisterScreen';
 import PromotionDetailsScreen from '../screens/PromotionDetailsScreen';
 import BusinessDetailsScreen from '../screens/BusinessDetailsScreen';
 import ProductDetailsScreen from '../screens/ProductDetailsScreen';
+import MessagesScreen from '../screens/MessagesScreen';
+import ConversationScreen from '../screens/ConversationScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -64,6 +66,16 @@ export default function AppNavigator() {
         name="Notifications"
         component={NotificationsScreen}
         options={{ title: 'Notifications' }}
+      />
+      <Stack.Screen
+        name="Messages"
+        component={MessagesScreen}
+        options={{ title: 'Messages' }}
+      />
+      <Stack.Screen
+        name="Conversation"
+        component={ConversationScreen}
+        options={{ title: 'Conversation' }}
       />
     </Stack.Navigator>
   );

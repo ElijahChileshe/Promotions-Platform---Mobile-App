@@ -9,7 +9,9 @@ import ErrorMessage from '../components/ErrorMessage';
 import BusinessLogo from '../components/BusinessLogo';
 import LoadingIndicator from '../components/LoadingIndicator';
 import { getProduct } from '../api/productApi';
+import { getOrCreateConversation } from '../api/messagingApi';
 import { getApiErrorMessage } from '../api/apiClient';
+import { useAuth } from '../context/AuthContext';
 import {
   formatDate,
   formatPrice,
@@ -22,6 +24,8 @@ export default function ProductDetailsScreen({ navigation, route }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const { id } = route.params;
+  const { user } = useAuth();
+  const [chatBusy, setChatBusy] = useState(false);
   const [product, setProduct] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -153,20 +157,43 @@ export default function ProductDetailsScreen({ navigation, route }) {
         ) : null}
 
         {product.business ? (
-          <Pressable
-            onPress={() =>
-              navigation.navigate('BusinessDetails', { id: product.business.id })
-            }
-            style={({ pressed }) => [styles.businessRow, pressed && styles.pressed]}
-            accessibilityRole="button"
-          >
-            <BusinessLogo business={product.business} size={40} />
-            <View style={styles.businessText}>
-              <Text style={styles.businessName}>{product.business.name}</Text>
-              <Text style={styles.businessHint}>View business</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.faint} />
-          </Pressable>
+          <View style={styles.businessCard}>
+            <Pressable
+              onPress={() =>
+                navigation.navigate('BusinessDetails', { id: product.business.id })
+              }
+              style={({ pressed }) => [styles.businessRow, pressed && styles.pressed]}
+              accessibilityRole="button"
+            >
+              <BusinessLogo business={product.business} size={40} />
+              <View style={styles.businessText}>
+                <Text style={styles.businessName}>{product.business.name}</Text>
+                <Text style={styles.businessHint}>View business</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.faint} />
+            </Pressable>
+            <Pressable
+              onPress={async () => {
+                if (!user) { navigation.navigate('Login'); return; }
+                if (chatBusy) return;
+                setChatBusy(true);
+                try {
+                  const conversation = await getOrCreateConversation({ businessId: product.business.id, productId: product.id });
+                  navigation.navigate('Conversation', { conversationId: conversation.id, title: product.business.name });
+                } catch (e) {
+                  setError(getApiErrorMessage(e, 'Unable to start chat right now.'));
+                } finally {
+                  setChatBusy(false);
+                }
+              }}
+              style={({ pressed }) => [styles.chatButton, pressed && styles.pressed, chatBusy && { opacity: 0.7 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Chat with retailer"
+            >
+              <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.onPrimary} />
+              <Text style={styles.chatButtonText}>{chatBusy ? 'Opening chat…' : 'Chat with Retailer'}</Text>
+            </Pressable>
+          </View>
         ) : null}
 
         {(product.promotions ?? []).length > 0 ? (
@@ -333,15 +360,33 @@ function createStyles(colors) {
     lineHeight: 22,
     color: '#334155',
   },
-  businessRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
+  businessCard: {
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: RADIUS.lg,
     padding: SPACING.md,
+    gap: SPACING.md,
+  },
+  businessRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
+  chatButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.sm,
+    backgroundColor: colors.primary,
+    borderRadius: RADIUS.md,
+    minHeight: 48,
+    paddingHorizontal: SPACING.lg,
+  },
+  chatButtonText: {
+    color: colors.onPrimary,
+    fontSize: 15,
+    fontWeight: '800',
   },
   pressed: {
     opacity: 0.85,

@@ -196,6 +196,25 @@ export default function AccountScreen({ navigation }) {
 
       <View style={styles.card}>
         <Pressable
+          onPress={() => navigation.navigate('Messages')}
+          style={({ pressed }) => [styles.navRow, pressed && styles.pressed]}
+          accessibilityRole="button"
+        >
+          <View style={styles.navIconWrap}>
+            <Ionicons name="chatbubbles-outline" size={19} color={colors.primaryDark} />
+          </View>
+          <View style={styles.navText}>
+            <Text style={styles.navTitle}>Messages</Text>
+            <Text style={styles.navSubtitle}>
+              Chat with retailers about products
+            </Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.faint} />
+        </Pressable>
+
+        <View style={styles.divider} />
+
+        <Pressable
           onPress={() => navigation.navigate('NotificationPreferences')}
           style={({ pressed }) => [styles.navRow, pressed && styles.pressed]}
           accessibilityRole="button"
@@ -503,6 +522,7 @@ function createStyles(colors) {
       gap: SPACING.md,
       marginTop: SPACING.xs,
     },
+    divider: { height: 1, backgroundColor: colors.border, marginVertical: 4 },
     navRow: {
       flexDirection: 'row',
       alignItems: 'center',
