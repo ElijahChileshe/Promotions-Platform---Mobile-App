@@ -22,6 +22,8 @@ import SearchBar from '../components/SearchBar';
 import { getCategories } from '../api/categoryApi';
 import { listProducts } from '../api/productApi';
 import { getApiErrorMessage } from '../api/apiClient';
+import { getOrCreateConversation } from '../api/messagingApi';
+import { useAuth } from '../context/AuthContext';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 
 const PAGE_SIZE = 10;
@@ -35,6 +37,24 @@ const SORT_OPTIONS = [
 export default function ProductsScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
+  const { user } = useAuth();
+  const [chatBusyId, setChatBusyId] = useState(null);
+
+  async function handleMessage(product) {
+    if (!user) { navigation.navigate('Login'); return; }
+    const businessId = product.business?.id;
+    if (!businessId || chatBusyId) return;
+    setChatBusyId(product.id);
+    try {
+      const conversation = await getOrCreateConversation({ businessId, productId: product.id });
+      navigation.navigate('Conversation', { conversationId: conversation.id, title: product.business?.name ?? 'Conversation' });
+    } catch (e) {
+      // keep it simple; user can retry from product details
+      console.warn('Chat open failed', e?.message || e);
+    } finally {
+      setChatBusyId(null);
+    }
+  }
   const { width: windowWidth } = useWindowDimensions();
   const columns = windowWidth < 340 ? 1 : 2;
   const [searchInput, setSearchInput] = useState('');

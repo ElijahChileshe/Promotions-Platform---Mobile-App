@@ -6,7 +6,7 @@ import { RADIUS, SPACING } from '../constants/theme';
 import { useTheme } from '../context/ThemeContext';
 import { formatPrice, resolveImageUrl } from '../utils/format';
 
-export default function ProductCard({ product, onPress, style }) {
+export default function ProductCard({ product, onPress, onMessage, style }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
   const [imageFailed, setImageFailed] = useState(false);
@@ -61,13 +61,29 @@ export default function ProductCard({ product, onPress, style }) {
           {product.business?.name ? ` · ${product.business.name}` : ''}
         </Text>
         <View style={styles.priceRow}>
-          <Text style={styles.price}>
-            {formatPrice(hasPromo ? product.bestPrice : product.regularPrice)}
-          </Text>
-          {hasPromo ? (
-            <Text style={styles.regularPrice}>
-              {formatPrice(product.regularPrice)}
+          <View style={styles.priceLeft}>
+            <Text style={styles.price}>
+              {formatPrice(hasPromo ? product.bestPrice : product.regularPrice)}
             </Text>
+            {hasPromo ? (
+              <Text style={styles.regularPrice}>
+                {formatPrice(product.regularPrice)}
+              </Text>
+            ) : null}
+          </View>
+          {onMessage ? (
+            <Pressable
+              onPress={(e) => {
+                e?.stopPropagation?.();
+                onMessage(product);
+              }}
+              hitSlop={8}
+              style={({ pressed }) => [styles.messageBtn, pressed && styles.messageBtnPressed]}
+              accessibilityRole="button"
+              accessibilityLabel={`Message retailer about ${product.name}`}
+            >
+              <Ionicons name="chatbubble-ellipses-outline" size={18} color={colors.primaryDark} />
+            </Pressable>
           ) : null}
         </View>
       </View>
@@ -139,9 +155,27 @@ function createStyles(colors) {
   },
   priceRow: {
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.sm,
+    marginTop: 4,
+  },
+  priceLeft: {
+    flexDirection: 'row',
     alignItems: 'baseline',
     gap: SPACING.sm,
-    marginTop: 2,
+    flex: 1,
+  },
+  messageBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  messageBtnPressed: {
+    opacity: 0.7,
   },
   price: {
     fontSize: 15,

@@ -12,6 +12,7 @@ import ProductCard from '../components/ProductCard';
 import PromotionCard from '../components/PromotionCard';
 import { getBusiness } from '../api/businessApi';
 import { getApiErrorMessage } from '../api/apiClient';
+import { getOrCreateConversation } from '../api/messagingApi';
 import { useAuth } from '../context/AuthContext';
 import { followBusiness, getFollowStatus, unfollowBusiness } from '../api/followApi';
 
@@ -67,6 +68,22 @@ export default function BusinessDetailsScreen({ navigation, route }) {
   const [isFollowing, setIsFollowing] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [followBusy, setFollowBusy] = useState(false);
+  const [chatBusyId, setChatBusyId] = useState(null);
+
+  async function handleMessage(product) {
+    if (!user) { navigation.navigate('Login'); return; }
+    const businessId = product.business?.id || business?.id;
+    if (!businessId || chatBusyId) return;
+    setChatBusyId(product.id);
+    try {
+      const conversation = await getOrCreateConversation({ businessId, productId: product.id });
+      navigation.navigate('Conversation', { conversationId: conversation.id, title: business?.name ?? 'Conversation' });
+    } catch (e) {
+      console.warn('Chat open failed', e?.message || e);
+    } finally {
+      setChatBusyId(null);
+    }
+  }
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -251,7 +268,7 @@ export default function BusinessDetailsScreen({ navigation, route }) {
         ) : (
           <View style={styles.stack}>
             {products.map((product) => (
-              <ProductCard key={product.id} product={product} onPress={() => navigation.navigate('ProductDetails', { id: product.id })} />
+              <ProductCard key={product.id} product={product} onPress={() => navigation.navigate('ProductDetails', { id: product.id })} onMessage={handleMessage} />
             ))}
           </View>
         )}

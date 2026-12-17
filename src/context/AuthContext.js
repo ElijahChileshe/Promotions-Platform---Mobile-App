@@ -25,9 +25,11 @@ import { listNotifications } from '../api/notificationApi';
 import { registerPushTokenIfPermitted } from '../utils/pushNotifications';
 
 const TOKEN_KEY = 'customer_token';
+const GUEST_KEY = 'guest_mode';
 
 const AuthContext = createContext({
   user: null,
+  isGuest: false,
   favorites: [],
   unreadCount: 0,
   isFavorite: () => false,
@@ -35,6 +37,8 @@ const AuthContext = createContext({
   login: async () => {},
   register: async () => {},
   logout: async () => {},
+  continueAsGuest: async () => {},
+  exitGuest: async () => {},
   refreshUser: async () => null,
   refreshUnreadCount: async () => 0,
   toggleFavorite: async () => false,
@@ -42,6 +46,7 @@ const AuthContext = createContext({
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
+  const [isGuest, setIsGuest] = useState(false);
   const [favorites, setFavorites] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isRestoring, setIsRestoring] = useState(true);
@@ -75,6 +80,8 @@ export function AuthProvider({ children }) {
   const applySession = useCallback(
     async (result) => {
       await SecureStore.setItemAsync(TOKEN_KEY, result.token);
+      await SecureStore.deleteItemAsync(GUEST_KEY).catch(() => {});
+      setIsGuest(false);
       setCustomerToken(result.token);
       setUser(result.customer);
       userRef.current = result.customer;
@@ -95,6 +102,10 @@ export function AuthProvider({ children }) {
         const token = await SecureStore.getItemAsync(TOKEN_KEY);
 
         if (!token) {
+          const guest = await SecureStore.getItemAsync(GUEST_KEY);
+          if (active && guest === '1') {
+            setIsGuest(true);
+          }
           return;
         }
 
@@ -200,11 +211,23 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
+    await SecureStore.deleteItemAsync(GUEST_KEY).catch(() => {});
+    setIsGuest(false);
     setCustomerToken(null);
     setUser(null);
     userRef.current = null;
     setFavorites([]);
     setUnreadCount(0);
+  }, []);
+
+  const continueAsGuest = useCallback(async () => {
+    await SecureStore.setItemAsync(GUEST_KEY, '1');
+    setIsGuest(true);
+  }, []);
+
+  const exitGuest = useCallback(async () => {
+    await SecureStore.deleteItemAsync(GUEST_KEY).catch(() => {});
+    setIsGuest(false);
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -246,6 +269,7 @@ export function AuthProvider({ children }) {
   const value = useMemo(
     () => ({
       user,
+      isGuest,
       favorites,
       unreadCount,
       isFavorite,
@@ -253,12 +277,15 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      continueAsGuest,
+      exitGuest,
       refreshUser,
       refreshUnreadCount,
       toggleFavorite,
     }),
     [
       user,
+      isGuest,
       favorites,
       unreadCount,
       isFavorite,
@@ -266,6 +293,8 @@ export function AuthProvider({ children }) {
       login,
       register,
       logout,
+      continueAsGuest,
+      exitGuest,
       refreshUser,
       refreshUnreadCount,
       toggleFavorite,
