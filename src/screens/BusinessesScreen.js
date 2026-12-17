@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -152,7 +154,7 @@ export default function BusinessesScreen({ navigation }) {
           placeholder="Search businesses…"
         />
 
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           horizontal
           showsHorizontalScrollIndicator={false}
           data={[{ name: 'All categories' }, ...categories]}
@@ -169,7 +171,7 @@ export default function BusinessesScreen({ navigation }) {
           }}
         />
 
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           horizontal
           showsHorizontalScrollIndicator={false}
           data={['', ...cities]}
@@ -185,7 +187,7 @@ export default function BusinessesScreen({ navigation }) {
           }}
         />
 
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           horizontal
           showsHorizontalScrollIndicator={false}
           data={SORT_OPTIONS}
@@ -212,7 +214,7 @@ export default function BusinessesScreen({ navigation }) {
           message="Try a different search term."
         />
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           data={businesses}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}

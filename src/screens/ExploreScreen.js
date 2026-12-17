@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -40,7 +42,7 @@ function FilterChips({ label, options, selected, onSelect }) {
   return (
     <View style={styles.filterGroup}>
       <Text style={styles.filterLabel}>{label}</Text>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         horizontal
         showsHorizontalScrollIndicator={false}
         data={options}
@@ -347,7 +349,7 @@ export default function ExploreScreen({ navigation, route }) {
           message="Try a different search term, business name, category, or town."
         />
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           data={promotions}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -164,7 +166,7 @@ export default function ProductsScreen({ navigation }) {
           placeholder="Search products…"
         />
 
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           horizontal
           showsHorizontalScrollIndicator={false}
           data={categoryOptions}
@@ -187,7 +189,7 @@ export default function ProductsScreen({ navigation }) {
           }}
         />
 
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           horizontal
           showsHorizontalScrollIndicator={false}
           data={SORT_OPTIONS}
@@ -210,7 +212,7 @@ export default function ProductsScreen({ navigation }) {
           }}
         />
 
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           horizontal
           showsHorizontalScrollIndicator={false}
           data={[
@@ -252,7 +254,7 @@ export default function ProductsScreen({ navigation }) {
           message="Try a different search term or category."
         />
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           key={`products-grid-${columns}`}
           data={products}
           keyExtractor={(item) => item.id}

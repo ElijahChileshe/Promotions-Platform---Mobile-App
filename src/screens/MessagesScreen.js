@@ -55,7 +55,7 @@ export default function MessagesScreen({ navigation }) {
 
   return (
     <View style={styles.screen}>
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled"
         data={items}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}

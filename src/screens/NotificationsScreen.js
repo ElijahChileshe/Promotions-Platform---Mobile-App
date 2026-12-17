@@ -190,7 +190,7 @@ export default function NotificationsScreen({ navigation }) {
           message="When a promotion matches your preferences, it will show up here."
         />
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled"
           data={notifications}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.list}

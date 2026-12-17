@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -131,9 +133,12 @@ export default function HomeScreen({ navigation }) {
     featured.length > 0 || latest.length > 0 || businesses.length > 0;
 
   return (
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
     <ScrollView
       style={styles.screen}
       contentContainerStyle={styles.content}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}
@@ -208,7 +213,7 @@ export default function HomeScreen({ navigation }) {
       {categories.length > 0 ? (
         <View>
           <SectionHeader title="Categories" />
-          <FlatList
+          <FlatList keyboardShouldPersistTaps="handled"
             horizontal
             showsHorizontalScrollIndicator={false}
             data={categories}
@@ -237,7 +242,7 @@ export default function HomeScreen({ navigation }) {
             actionLabel="See all"
             onAction={() => navigation.navigate('Explore', { sort: 'endingSoon' })}
           />
-          <FlatList
+          <FlatList keyboardShouldPersistTaps="handled"
             horizontal
             showsHorizontalScrollIndicator={false}
             data={featured}
@@ -332,6 +337,7 @@ export default function HomeScreen({ navigation }) {
         </View>
       ) : null}
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
