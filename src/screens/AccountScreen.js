@@ -426,9 +426,12 @@ function createStyles(colors) {
     primaryButton: {
       backgroundColor: colors.primary,
       borderRadius: RADIUS.md,
-      height: 52,
+      minHeight: 52,
+      paddingVertical: 14,
+      paddingHorizontal: 20,
       alignItems: 'center',
       justifyContent: 'center',
+      alignSelf: 'stretch',
     },
     secondaryButton: {
       borderWidth: 1,

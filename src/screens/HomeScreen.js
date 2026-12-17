@@ -444,5 +444,41 @@ function createStyles(colors) {
   stack: {
     gap: SPACING.md,
   },
+  feedCard: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: RADIUS.lg,
+    padding: SPACING.lg,
+    gap: 6,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 1,
+  },
+  feedType: {
+    alignSelf: 'flex-start',
+    fontSize: 11,
+    fontWeight: '800',
+    color: colors.primaryDark,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+    overflow: 'hidden',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
+  },
+  feedTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.text,
+    marginTop: 2,
+  },
+  feedMeta: {
+    fontSize: 12,
+    color: colors.muted,
+  },
   });
 }

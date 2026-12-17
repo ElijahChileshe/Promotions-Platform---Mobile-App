@@ -134,7 +134,7 @@ export default function BusinessDetailsScreen({ navigation, route }) {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.headerCard}>
-        <BusinessLogo business={business} size={64} />
+        <BusinessLogo business={business} size={76} style={styles.headerLogo} />
         <View style={styles.headerBody}>
           <Text style={styles.name}>{business.name}</Text>
           <Text style={styles.meta}>{(business.cities ?? []).join(' · ') || 'Zambia'}</Text>
@@ -226,19 +226,6 @@ export default function BusinessDetailsScreen({ navigation, route }) {
       </View>
 
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Products</Text>
-        {products.length === 0 ? (
-          <EmptyState title="No products listed yet" message="This business has not added products to its storefront yet." />
-        ) : (
-          <View style={styles.stack}>
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} onPress={() => navigation.navigate('ProductDetails', { id: product.id })} />
-            ))}
-          </View>
-        )}
-      </View>
-
-      <View style={styles.section}>
         <Text style={styles.sectionTitle}>Announcements</Text>
         {announcements.length === 0 ? (
           <EmptyState title="No announcements yet" message="This business has not posted any announcements." />
@@ -257,6 +244,19 @@ export default function BusinessDetailsScreen({ navigation, route }) {
           </View>
         )}
       </View>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Products</Text>
+        {products.length === 0 ? (
+          <EmptyState title="No products listed yet" message="This business has not added products to its storefront yet." />
+        ) : (
+          <View style={styles.stack}>
+            {products.map((product) => (
+              <ProductCard key={product.id} product={product} onPress={() => navigation.navigate('ProductDetails', { id: product.id })} />
+            ))}
+          </View>
+        )}
+      </View>
+
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Active promotions</Text>
@@ -279,7 +279,8 @@ function createStyles(colors) {
     screen: { flex: 1, backgroundColor: colors.background },
     content: { padding: SPACING.lg, gap: SPACING.xl, paddingBottom: SPACING.xl * 2 },
     center: { flex: 1, backgroundColor: colors.background },
-    headerCard: { flexDirection: 'row', gap: SPACING.md, alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: RADIUS.lg, padding: SPACING.lg },
+    headerCard: { flexDirection: 'row', gap: SPACING.lg, alignItems: 'center', backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: RADIUS.lg, padding: SPACING.lg, shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+    headerLogo: { borderWidth: 1, borderColor: colors.border, backgroundColor: '#FFFFFF' },
     headerBody: { flex: 1, gap: 3 },
     name: { fontSize: 20, fontWeight: '800', color: colors.text },
     meta: { fontSize: 13, color: colors.muted },

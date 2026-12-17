@@ -18,7 +18,7 @@ export default function BusinessCard({ business, onPress, style }) {
       accessibilityRole="button"
       accessibilityLabel={`View business ${business.name}`}
     >
-      <BusinessLogo business={business} size={48} />
+      <BusinessLogo business={business} size={64} style={styles.logo} />
       <View style={styles.body}>
         <Text style={styles.name} numberOfLines={1}>
           {business.name}
@@ -41,17 +41,21 @@ function createStyles(colors) {
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING.md,
+    gap: SPACING.lg,
     backgroundColor: colors.card,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: RADIUS.lg,
-    padding: SPACING.md,
+    padding: SPACING.lg,
     shadowColor: '#0F172A',
     shadowOpacity: 0.06,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 3 },
     elevation: 2,
+  },
+  logo: {
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   pressed: {
     opacity: 0.85,
@@ -61,8 +65,8 @@ function createStyles(colors) {
     gap: 2,
   },
   name: {
-    fontSize: 15,
-    fontWeight: '700',
+    fontSize: 16,
+    fontWeight: '800',
     color: colors.text,
   },
   meta: {

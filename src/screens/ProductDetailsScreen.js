@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { RADIUS, SPACING } from '../constants/theme';
@@ -16,6 +16,8 @@ import {
   resolveImageUrl,
 } from '../utils/format';
 
+const IMAGE_WIDTH = Dimensions.get('window').width - (SPACING.lg * 2);
+
 export default function ProductDetailsScreen({ navigation, route }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
@@ -24,7 +26,8 @@ export default function ProductDetailsScreen({ navigation, route }) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-  const [imageFailed, setImageFailed] = useState(false);
+  const [activeImage, setActiveImage] = useState(0);
+  const [failedImages, setFailedImages] = useState({});
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -64,18 +67,50 @@ export default function ProductDetailsScreen({ navigation, route }) {
     );
   }
 
-  const imageUri = resolveImageUrl(product.imageUrl);
+  const imageUrls = (Array.isArray(product.images) && product.images.length > 0 ? product.images : (product.imageUrl ? [product.imageUrl] : []))
+    .map((u) => resolveImageUrl(u))
+    .filter(Boolean);
   const hasPromo = product.bestPrice !== null && product.bestPrice !== undefined;
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      {imageUri && !imageFailed ? (
-        <Image
-          source={{ uri: imageUri }}
-          style={styles.image}
-          resizeMode="cover"
-          onError={() => setImageFailed(true)}
-        />
+      {imageUrls.length > 0 ? (
+        <View>
+          <ScrollView
+            horizontal
+            pagingEnabled={false}
+            snapToInterval={IMAGE_WIDTH + (SPACING.lg * 2)}
+            decelerationRate="fast"
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => {
+              const interval = IMAGE_WIDTH + (SPACING.lg * 2);
+              setActiveImage(Math.round(e.nativeEvent.contentOffset.x / interval));
+            }}
+          >
+            {imageUrls.map((uri, index) => (
+              failedImages[index] ? (
+                <View key={`${uri}-${index}`} style={[styles.image, styles.imagePlaceholder]}>
+                  <Ionicons name="cube-outline" size={44} color={colors.faint} />
+                </View>
+              ) : (
+                <Image
+                  key={`${uri}-${index}`}
+                  source={{ uri }}
+                  style={styles.image}
+                  resizeMode="cover"
+                  onError={() => setFailedImages((c) => ({ ...c, [index]: true }))}
+                />
+              )
+            ))}
+          </ScrollView>
+          {imageUrls.length > 1 ? (
+            <View style={styles.dotsRow}>
+              {imageUrls.map((_, index) => (
+                <View key={index} style={[styles.dot, index === activeImage && styles.dotActive]} />
+              ))}
+            </View>
+          ) : null}
+        </View>
       ) : (
         <View style={[styles.image, styles.imagePlaceholder]}>
           <Ionicons name="cube-outline" size={44} color={colors.faint} />
@@ -209,8 +244,8 @@ function createStyles(colors) {
     backgroundColor: colors.background,
   },
   image: {
-    width: 'auto',
-    height: 250,
+    width: IMAGE_WIDTH,
+    height: 280,
     marginHorizontal: SPACING.lg,
     marginTop: SPACING.lg,
     borderRadius: RADIUS.lg,
