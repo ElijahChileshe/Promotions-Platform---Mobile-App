@@ -11,6 +11,7 @@ import LoadingIndicator from '../components/LoadingIndicator';
 import ErrorMessage from '../components/ErrorMessage';
 import { getConversation, markConversationRead, sendMessage } from '../api/messagingApi';
 import { getApiErrorMessage } from '../api/apiClient';
+import { createRealtimeSocket } from '../api/realtime';
 import { formatDate } from '../utils/format';
 
 export default function ConversationScreen({ route, navigation }) {
@@ -25,6 +26,7 @@ export default function ConversationScreen({ route, navigation }) {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const scrollRef = useRef(null);
+  const socketRef = useRef(null);
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
@@ -43,7 +45,41 @@ export default function ConversationScreen({ route, navigation }) {
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   useEffect(() => {
-    const t = setInterval(() => load({ silent: true }), 10000);
+    let mounted = true;
+    let socket;
+    (async () => {
+      socket = await createRealtimeSocket();
+      if (!mounted || !socket) return;
+      socketRef.current = socket;
+      socket.emit('conversation:join', { conversationId });
+      socket.on('message:new', ({ conversationId: cid, message }) => {
+        if (cid !== conversationId || !message) return;
+        setConversation((prev) => {
+          if (!prev) return prev;
+          if ((prev.messages ?? []).some((m) => m.id === message.id)) return prev;
+          return { ...prev, messages: [...(prev.messages ?? []), message], lastMessageAt: message.createdAt, lastMessagePreview: message.content };
+        });
+        markConversationRead(conversationId).catch(() => {});
+      });
+      socket.on('conversation:updated', ({ conversationId: cid }) => {
+        if (cid === conversationId) load({ silent: true });
+      });
+      socket.on('conversation:read', ({ conversationId: cid }) => {
+        if (cid === conversationId) load({ silent: true });
+      });
+    })();
+    return () => {
+      mounted = false;
+      if (socket) {
+        socket.emit('conversation:leave', { conversationId });
+        socket.disconnect();
+      }
+      socketRef.current = null;
+    };
+  }, [conversationId, load]);
+
+  useEffect(() => {
+    const t = setInterval(() => load({ silent: true }), 15000);
     return () => clearInterval(t);
   }, [load]);
 
@@ -70,7 +106,12 @@ export default function ConversationScreen({ route, navigation }) {
     setSending(true);
     try {
       const msg = await sendMessage(conversationId, content);
-      setConversation((prev) => prev ? { ...prev, messages: [...(prev.messages ?? []), msg], lastMessageAt: msg.createdAt, lastMessagePreview: msg.content } : prev);
+      setConversation((prev) => {
+        if (!prev) return prev;
+        const messages = prev.messages ?? [];
+        if (messages.some((m) => m.id === msg.id)) return { ...prev, lastMessageAt: msg.createdAt, lastMessagePreview: msg.content };
+        return { ...prev, messages: [...messages, msg], lastMessageAt: msg.createdAt, lastMessagePreview: msg.content };
+      });
       setText('');
       setError('');
     } catch (e) {
@@ -107,7 +148,7 @@ export default function ConversationScreen({ route, navigation }) {
             <View key={m.id} style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
               <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
                 <Text style={[styles.msgText, mine ? styles.msgTextMine : styles.msgTextTheirs]}>{m.content}</Text>
-                <Text style={[styles.msgTime, mine ? styles.msgTimeMine : styles.msgTimeTheirs]}>{formatDate(m.createdAt)}{mine ? (m.isRead ? ' · Read' : '') : ''}</Text>
+                <Text style={[styles.msgTime, mine ? styles.msgTimeMine : styles.msgTimeTheirs]}>{formatDate(m.createdAt)}{mine ? (m.isRead ? ' · ✓✓ Read' : ' · ✓ Sent') : ''}</Text>
               </View>
             </View>
           );

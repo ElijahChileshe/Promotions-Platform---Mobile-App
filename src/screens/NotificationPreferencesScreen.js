@@ -82,6 +82,7 @@ export default function NotificationPreferencesScreen({ navigation }) {
 
   const [enabled, setEnabled] = useState(true);
   const [frequency, setFrequency] = useState('immediate');
+  const [messageNotifications, setMessageNotifications] = useState(true);
   const [locations, setLocations] = useState([]);
   const [categories, setCategories] = useState([]);
   const [keywords, setKeywords] = useState([]);
@@ -125,6 +126,7 @@ export default function NotificationPreferencesScreen({ navigation }) {
 
         setEnabled(preferences.enabled ?? true);
         setFrequency(preferences.frequency ?? 'immediate');
+        setMessageNotifications(preferences.messageNotifications !== false);
         setLocations(preferences.locations ?? []);
         setCategories(preferences.categories ?? []);
         setKeywords(preferences.productKeywords ?? []);
@@ -301,6 +303,7 @@ export default function NotificationPreferencesScreen({ navigation }) {
       await updateNotificationPreferences({
         enabled,
         frequency,
+        messageNotifications,
         locations,
         categories,
         productKeywords: keywords,
@@ -434,6 +437,15 @@ export default function NotificationPreferencesScreen({ navigation }) {
             ) : null}
           </>
         )}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.cardTitle}>Message notifications</Text>
+        <Text style={styles.cardHint}>Get a push notification when a retailer replies to your chat.</Text>
+        <View style={styles.switchRow}>
+          <Text style={styles.switchLabel}>Retailer message replies</Text>
+          <Switch value={messageNotifications} onValueChange={setMessageNotifications} trackColor={{ false: colors.border, true: colors.primary }} thumbColor="#FFFFFF" />
+        </View>
       </View>
 
       <View style={styles.card}>
@@ -719,7 +731,20 @@ function createStyles(colors) {
       fontWeight: '800',
       color: colors.text,
     },
-    cardHint: {
+    switchRow: {
+    marginTop: SPACING.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: SPACING.md,
+  },
+  switchLabel: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.text,
+  },
+  cardHint: {
       fontSize: 13,
       lineHeight: 19,
       color: colors.muted,

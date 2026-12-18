@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Dimensions, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -32,6 +32,7 @@ export default function ProductDetailsScreen({ navigation, route }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [activeImage, setActiveImage] = useState(0);
   const [failedImages, setFailedImages] = useState({});
+  const galleryRef = useRef(null);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -55,6 +56,11 @@ export default function ProductDetailsScreen({ navigation, route }) {
   useEffect(() => {
     load();
   }, [load, reloadKey]);
+
+  useEffect(() => {
+    setActiveImage(0);
+    setFailedImages({});
+  }, [product?.id]);
 
   if (isLoading) {
     return <LoadingIndicator label="Loading product…" />;
@@ -81,6 +87,7 @@ export default function ProductDetailsScreen({ navigation, route }) {
       {imageUrls.length > 0 ? (
         <View>
           <ScrollView
+            ref={galleryRef}
             horizontal
             pagingEnabled={false}
             snapToInterval={IMAGE_WIDTH + (SPACING.lg * 2)}
@@ -108,11 +115,37 @@ export default function ProductDetailsScreen({ navigation, route }) {
             ))}
           </ScrollView>
           {imageUrls.length > 1 ? (
-            <View style={styles.dotsRow}>
-              {imageUrls.map((_, index) => (
-                <View key={index} style={[styles.dot, index === activeImage && styles.dotActive]} />
-              ))}
-            </View>
+            <>
+              <Pressable
+                onPress={() => {
+                  const next = Math.max(0, activeImage - 1);
+                  galleryRef.current?.scrollTo({ x: next * (IMAGE_WIDTH + SPACING.lg * 2), animated: true });
+                  setActiveImage(next);
+                }}
+                style={({ pressed }) => [styles.navBtn, styles.navLeft, pressed && { opacity: 0.85 }, activeImage === 0 && { opacity: 0.35 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Previous image"
+              >
+                <Ionicons name="chevron-back" size={20} color="#FFFFFF" />
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  const next = Math.min(imageUrls.length - 1, activeImage + 1);
+                  galleryRef.current?.scrollTo({ x: next * (IMAGE_WIDTH + SPACING.lg * 2), animated: true });
+                  setActiveImage(next);
+                }}
+                style={({ pressed }) => [styles.navBtn, styles.navRight, pressed && { opacity: 0.85 }, activeImage === imageUrls.length - 1 && { opacity: 0.35 }]}
+                accessibilityRole="button"
+                accessibilityLabel="Next image"
+              >
+                <Ionicons name="chevron-forward" size={20} color="#FFFFFF" />
+              </Pressable>
+              <View style={styles.dotsRow}>
+                {imageUrls.map((_, index) => (
+                  <View key={index} style={[styles.dot, index === activeImage && styles.dotActive]} />
+                ))}
+              </View>
+            </>
           ) : null}
         </View>
       ) : (
@@ -472,5 +505,33 @@ function createStyles(colors) {
     fontSize: 12,
     color: colors.muted,
   },
+  dotsRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: SPACING.sm,
+  },
+  dot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: colors.border,
+  },
+  dotActive: {
+    backgroundColor: colors.primary,
+    width: 16,
+  },
+  navBtn: {
+    position: 'absolute',
+    top: '42%',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(15,23,42,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  navLeft: { left: 24 },
+  navRight: { right: 24 },
   });
 }

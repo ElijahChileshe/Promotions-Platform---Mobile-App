@@ -25,6 +25,11 @@ function handleNotificationResponse(navigationRef, response) {
     return;
   }
 
+  if (data.type === 'chat_message' && data.conversationId) {
+    navigationRef.navigate('Conversation', { conversationId: data.conversationId, title: 'Message' });
+    return;
+  }
+
   if (data.screen === 'Notifications' || data.type === 'digest') {
     navigationRef.navigate('Notifications');
   } else if (data.promotionId) {

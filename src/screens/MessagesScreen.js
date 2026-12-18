@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,7 +11,9 @@ import ErrorMessage from '../components/ErrorMessage';
 import LoadingIndicator from '../components/LoadingIndicator';
 import { listConversations } from '../api/messagingApi';
 import { getApiErrorMessage } from '../api/apiClient';
+import { createRealtimeSocket } from '../api/realtime';
 import { formatDate } from '../utils/format';
+import { registerPushTokenIfPermitted } from '../utils/pushNotifications';
 
 export default function MessagesScreen({ navigation }) {
   const { colors } = useTheme();
@@ -37,7 +39,24 @@ export default function MessagesScreen({ navigation }) {
     }
   }, [user]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useFocusEffect(useCallback(() => { load(); registerPushTokenIfPermitted().catch(() => {}); }, [load]));
+
+  useEffect(() => {
+    let mounted = true;
+    let socket;
+    (async () => {
+      socket = await createRealtimeSocket();
+      if (!mounted || !socket) return;
+      const refresh = () => { load({ silent: true }); };
+      socket.on('message:new', refresh);
+      socket.on('conversation:updated', refresh);
+      socket.on('conversation:read', refresh);
+    })();
+    return () => {
+      mounted = false;
+      if (socket) socket.disconnect();
+    };
+  }, [load]);
 
   if (!user) {
     return (

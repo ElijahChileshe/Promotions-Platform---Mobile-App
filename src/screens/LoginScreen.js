@@ -20,8 +20,9 @@ import { getApiErrorMessage } from '../api/apiClient';
 export default function LoginScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
-  const { login } = useAuth();
+  const { login, loginAsRetailer } = useAuth();
 
+  const [mode, setMode] = useState('customer'); // 'customer' | 'retailer'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
@@ -39,17 +40,14 @@ export default function LoginScreen({ navigation }) {
     setSubmitError('');
 
     try {
-      await login({ email: email.trim().toLowerCase(), password });
-
-      if (navigation.canGoBack()) {
-        navigation.goBack();
+      if (mode === 'retailer') {
+        await loginAsRetailer({ email: email.trim(), password });
       } else {
-        navigation.navigate('Tabs', { screen: 'Account' });
+        await login({ email: email.trim(), password });
       }
-    } catch (requestError) {
-      setSubmitError(
-        getApiErrorMessage(requestError, 'Unable to sign in right now. Please try again.'),
-      );
+      navigation.goBack();
+    } catch (error) {
+      setSubmitError(getApiErrorMessage(error, 'Unable to sign in right now. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -64,64 +62,84 @@ export default function LoginScreen({ navigation }) {
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.hero}>
-          <Logo variant="hero" />
+        <View style={styles.header}>
+          <Logo />
+          <Text style={styles.title}>Sign in</Text>
+          <Text style={styles.subtitle}>
+            {mode === 'retailer'
+              ? 'Sign in to manage your business on mobile.'
+              : 'Save favourites and get notified when promotions match your interests.'}
+          </Text>
         </View>
 
-        <Text style={styles.title}>Welcome back</Text>
-        <Text style={styles.subtitle}>
-          Sign in to save promotions and pick up where you left off. Use your
-          customer account — retailer teams sign in on the web app with their
-          separate accounts.
-        </Text>
+        <View style={styles.segment}>
+          <Pressable onPress={() => setMode('customer')} style={[styles.segmentBtn, mode === 'customer' && styles.segmentBtnActive]}>
+            <Text style={[styles.segmentText, mode === 'customer' && styles.segmentTextActive]}>Customer</Text>
+          </Pressable>
+          <Pressable onPress={() => setMode('retailer')} style={[styles.segmentBtn, mode === 'retailer' && styles.segmentBtnActive]}>
+            <Text style={[styles.segmentText, mode === 'retailer' && styles.segmentTextActive]}>Retailer</Text>
+          </Pressable>
+        </View>
 
         {submitError ? <ErrorMessage message={submitError} /> : null}
 
         <View style={styles.form}>
           <TextField
             label="Email"
-            error={errors.email}
             value={email}
-            onChangeText={setEmail}
-            placeholder="you@example.com"
-            keyboardType="email-address"
+            onChangeText={(value) => {
+              setEmail(value);
+              setErrors((current) => ({ ...current, email: undefined }));
+            }}
+            error={errors.email}
+            placeholder={mode === 'retailer' ? 'you@business.com' : 'you@example.com'}
             autoCapitalize="none"
             autoCorrect={false}
+            keyboardType="email-address"
             textContentType="emailAddress"
           />
           <TextField
             label="Password"
-            error={errors.password}
-            secure
             value={password}
-            onChangeText={setPassword}
+            onChangeText={(value) => {
+              setPassword(value);
+              setErrors((current) => ({ ...current, password: undefined }));
+            }}
+            error={errors.password}
             placeholder="Your password"
+            secureTextEntry
             textContentType="password"
-            onSubmitEditing={handleSubmit}
           />
 
           <Pressable
             onPress={handleSubmit}
             disabled={isSubmitting}
             style={({ pressed }) => [
-              styles.primaryButton,
+              styles.submitButton,
               pressed && styles.pressed,
-              isSubmitting && styles.disabledButton,
+              isSubmitting && styles.disabled,
             ]}
             accessibilityRole="button"
           >
-            <Text style={styles.primaryButtonText}>
-              {isSubmitting ? 'Signing in…' : 'Sign in'}
+            <Text style={styles.submitButtonText}>
+              {isSubmitting ? 'Signing in…' : mode === 'retailer' ? 'Sign in as retailer' : 'Sign in'}
             </Text>
           </Pressable>
         </View>
 
-        <View style={styles.footerRow}>
-          <Text style={styles.footerText}>New to Promotions Platform?</Text>
-          <Pressable onPress={() => navigation.navigate('Register')}>
-            <Text style={styles.footerLink}>Create an account</Text>
+        {mode === 'customer' ? (
+          <Pressable
+            onPress={() => navigation.navigate('Register')}
+            style={styles.footerLink}
+            accessibilityRole="button"
+          >
+            <Text style={styles.footerLinkText}>
+              No account yet? <Text style={styles.footerLinkAccent}>Create one</Text>
+            </Text>
           </Pressable>
-        </View>
+        ) : (
+          <Text style={styles.retailerNote}>Use your business account credentials. Retailer registration is done on the web platform.</Text>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -129,75 +147,71 @@ export default function LoginScreen({ navigation }) {
 
 function createStyles(colors) {
   return StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: colors.background,
-    },
-    content: {
-      flexGrow: 1,
-      padding: SPACING.xl,
-      paddingTop: SPACING.xl * 2,
-      justifyContent: 'flex-start',
-      gap: SPACING.md,
-    },
-    hero: {
-      alignItems: 'center',
-      marginBottom: SPACING.md,
-    },
-    title: {
-      fontSize: 26,
-      fontWeight: '800',
-      color: colors.text,
-      textAlign: 'center',
-    },
-    subtitle: {
-      fontSize: 15,
-      lineHeight: 21,
-      color: colors.muted,
-      textAlign: 'center',
-    },
-    form: {
-      gap: SPACING.md,
-      marginTop: SPACING.md,
-      backgroundColor: colors.card,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: RADIUS.lg,
-      padding: SPACING.lg,
-    },
-    primaryButton: {
-      backgroundColor: colors.primary,
-      borderRadius: RADIUS.md,
-      height: 52,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginTop: SPACING.sm,
-    },
-    pressed: {
-      opacity: 0.85,
-    },
-    disabledButton: {
-      opacity: 0.6,
-    },
-    primaryButtonText: {
-      color: colors.onPrimary,
-      fontSize: 16,
-      fontWeight: '800',
-    },
-    footerRow: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      gap: SPACING.xs,
-      marginTop: SPACING.md,
-    },
-    footerText: {
-      fontSize: 14,
-      color: colors.muted,
-    },
-    footerLink: {
-      fontSize: 14,
-      fontWeight: '800',
-      color: colors.primaryDark,
-    },
+  screen: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  content: {
+    padding: SPACING.xl,
+    paddingTop: SPACING.xxl,
+    gap: SPACING.xl,
+  },
+  header: {
+    alignItems: 'center',
+    gap: SPACING.sm,
+  },
+  title: {
+    fontSize: 26,
+    fontWeight: '800',
+    color: colors.text,
+    marginTop: SPACING.md,
+  },
+  subtitle: {
+    fontSize: 15,
+    lineHeight: 22,
+    color: colors.muted,
+    textAlign: 'center',
+  },
+  form: {
+    gap: SPACING.md,
+  },
+  submitButton: {
+    backgroundColor: colors.primary,
+    borderRadius: RADIUS.md,
+    minHeight: 52,
+    paddingVertical: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: SPACING.sm,
+  },
+  submitButtonText: {
+    color: colors.onPrimary,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  pressed: {
+    opacity: 0.85,
+  },
+  disabled: {
+    opacity: 0.6,
+  },
+  footerLink: {
+    alignItems: 'center',
+    paddingVertical: SPACING.sm,
+  },
+  footerLinkText: {
+    fontSize: 14,
+    color: colors.muted,
+  },
+  footerLinkAccent: {
+    color: colors.primaryDark,
+    fontWeight: '700',
+  },
+  segment: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: RADIUS.md, padding: 4, gap: 4 },
+  segmentBtn: { flex: 1, minHeight: 42, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
+  segmentBtnActive: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
+  segmentText: { fontSize: 14, fontWeight: '700', color: colors.muted },
+  segmentTextActive: { color: colors.primaryDark },
+  retailerNote: { fontSize: 13, color: colors.muted, textAlign: 'center', lineHeight: 20 },
   });
 }
