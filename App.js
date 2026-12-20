@@ -13,6 +13,41 @@ import { ThemeProvider, useTheme } from './src/context/ThemeContext';
 import { configureNotificationHandler } from './src/utils/pushNotifications';
 import AppNavigator from './src/navigation/AppNavigator';
 
+// Surface full stacks in Metro/logcat while debugging runtime issues.
+try {
+  const originalHandler = global.ErrorUtils?.getGlobalHandler?.();
+  global.ErrorUtils?.setGlobalHandler?.((error, isFatal) => {
+    console.error('GLOBAL_ERROR', error?.stack || error?.message || String(error), 'isFatal=', isFatal);
+    originalHandler?.(error, isFatal);
+  });
+} catch {}
+try {
+  const tracking = global.HermesInternal?.hasPromise?.() ? global.HermesInternal?.enablePromiseRejectionTracker : null;
+  if (typeof global.HermesInternal?.enablePromiseRejectionTracker === 'function') {
+    global.HermesInternal.enablePromiseRejectionTracker({
+      allRejections: true,
+      onUnhandled: (id, error) => {
+        console.error('UNHANDLED_REJECTION', id, error?.stack || error?.message || String(error));
+      },
+      onHandled: () => {},
+    });
+  }
+} catch {}
+
+// Hermes/runtime compatibility: some device runtimes lack Promise.allSettled.
+if (typeof Promise.allSettled !== 'function') {
+  Promise.allSettled = function allSettled(promises) {
+    return Promise.all(
+      Array.from(promises, (promise) =>
+        Promise.resolve(promise).then(
+          (value) => ({ status: 'fulfilled', value }),
+          (reason) => ({ status: 'rejected', reason }),
+        ),
+      ),
+    );
+  };
+}
+
 // Keep the branded splash (logo + app name) visible until the saved
 // theme and session have been restored, then reveal the app.
 SplashScreen.preventAutoHideAsync().catch(() => {});

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -20,7 +20,18 @@ import { getApiErrorMessage } from '../api/apiClient';
 export default function LoginScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
-  const { login, loginAsRetailer } = useAuth();
+  const { user, sessionType, login, loginAsRetailer, isGuest } = useAuth();
+
+  // If we're already signed in as a customer (e.g. after auth-state branch
+  // switch preserves this route), leave the auth screen.
+  useEffect(() => {
+    if (user && sessionType === 'customer') {
+      const routeNames = navigation.getState?.()?.routeNames ?? [];
+      if (routeNames.includes('Tabs')) {
+        navigation.reset({ index: 0, routes: [{ name: 'Tabs' }] });
+      }
+    }
+  }, [user, sessionType, navigation]);
 
   const [mode, setMode] = useState('customer'); // 'customer' | 'retailer'
   const [email, setEmail] = useState('');
@@ -30,11 +41,15 @@ export default function LoginScreen({ navigation }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   async function handleSubmit() {
+    console.log('[LOGIN] submit pressed', { mode, email: email.trim(), hasPassword: Boolean(password), isGuest });
     const nextErrors = {};
     if (!email.trim()) nextErrors.email = 'Email is required.';
     if (!password) nextErrors.password = 'Password is required.';
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      console.log('[LOGIN] validation failed', nextErrors);
+      return;
+    }
 
     setIsSubmitting(true);
     setSubmitError('');
@@ -42,11 +57,22 @@ export default function LoginScreen({ navigation }) {
     try {
       if (mode === 'retailer') {
         await loginAsRetailer({ email: email.trim(), password });
+        console.log('[LOGIN] retailer login success');
+        // Auth state switches the navigator to the retailer branch.
       } else {
+        const wasGuest = isGuest;
         await login({ email: email.trim(), password });
+        console.log('[LOGIN] customer login success', { wasGuest });
+        // If already on the customer stack (guest flow), leave now.
+        // If on the auth-only stack, the effect above redirects after the
+        // navigator switches branches to one that contains Tabs.
+        const routeNames = navigation.getState?.()?.routeNames ?? [];
+        if (wasGuest && routeNames.includes('Tabs')) {
+          navigation.reset({ index: 0, routes: [{ name: 'Tabs' }] });
+        }
       }
-      navigation.goBack();
     } catch (error) {
+      console.log('[LOGIN] failed', error?.message || String(error));
       setSubmitError(getApiErrorMessage(error, 'Unable to sign in right now. Please try again.'));
     } finally {
       setIsSubmitting(false);
@@ -107,7 +133,7 @@ export default function LoginScreen({ navigation }) {
             }}
             error={errors.password}
             placeholder="Your password"
-            secureTextEntry
+            secure
             textContentType="password"
           />
 

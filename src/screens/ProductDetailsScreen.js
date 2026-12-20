@@ -8,6 +8,7 @@ import EmptyState from '../components/EmptyState';
 import ErrorMessage from '../components/ErrorMessage';
 import BusinessLogo from '../components/BusinessLogo';
 import LoadingIndicator from '../components/LoadingIndicator';
+import AddToListModal from '../components/AddToListModal';
 import { getProduct } from '../api/productApi';
 import { getOrCreateConversation } from '../api/messagingApi';
 import { getApiErrorMessage } from '../api/apiClient';
@@ -32,6 +33,7 @@ export default function ProductDetailsScreen({ navigation, route }) {
   const [reloadKey, setReloadKey] = useState(0);
   const [activeImage, setActiveImage] = useState(0);
   const [failedImages, setFailedImages] = useState({});
+  const [showAddToList, setShowAddToList] = useState(false);
   const galleryRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -182,6 +184,18 @@ export default function ProductDetailsScreen({ navigation, route }) {
           )}
         </View>
 
+        <Pressable
+          onPress={() => {
+            if (!user) { navigation.navigate('Login'); return; }
+            setShowAddToList(true);
+          }}
+          style={({ pressed }) => [styles.addListBtn, pressed && styles.pressed]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="cart-outline" size={18} color={colors.onPrimary} />
+          <Text style={styles.addListBtnText}>Add to shopping list</Text>
+        </Pressable>
+
         {product.description ? (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Description</Text>
@@ -286,6 +300,14 @@ export default function ProductDetailsScreen({ navigation, route }) {
           />
         )}
       </View>
+
+      <AddToListModal
+        visible={showAddToList}
+        onClose={() => setShowAddToList(false)}
+        product={product}
+        promotionId={hasPromo ? (product.promotions?.[0]?.id ?? null) : null}
+        promotionPrice={hasPromo ? product.bestPrice : null}
+      />
     </ScrollView>
   );
 }
@@ -475,6 +497,21 @@ function createStyles(colors) {
   promoPrices: {
     alignItems: 'flex-end',
     gap: 1,
+  },
+  addListBtn: {
+    marginTop: SPACING.md,
+    backgroundColor: colors.primary,
+    borderRadius: RADIUS.md,
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  addListBtnText: {
+    color: colors.onPrimary,
+    fontSize: 15,
+    fontWeight: '800',
   },
   promoValue: {
     fontSize: 15,

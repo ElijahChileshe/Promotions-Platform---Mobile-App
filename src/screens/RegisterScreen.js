@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -20,7 +20,18 @@ import { getApiErrorMessage } from '../api/apiClient';
 export default function RegisterScreen({ navigation }) {
   const { colors } = useTheme();
   const styles = createStyles(colors);
-  const { register } = useAuth();
+  const { user, sessionType, register, isGuest } = useAuth();
+
+  // If we're already signed in as a customer (e.g. after auth-state branch
+  // switch preserves this route), leave the auth screen.
+  useEffect(() => {
+    if (user && sessionType === 'customer') {
+      const routeNames = navigation.getState?.()?.routeNames ?? [];
+      if (routeNames.includes('Tabs')) {
+        navigation.reset({ index: 0, routes: [{ name: 'Tabs' }] });
+      }
+    }
+  }, [user, sessionType, navigation]);
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -53,6 +64,7 @@ export default function RegisterScreen({ navigation }) {
     setSubmitError('');
 
     try {
+      const wasGuest = isGuest;
       await register({
         name: name.trim(),
         email: email.trim().toLowerCase(),
@@ -61,10 +73,12 @@ export default function RegisterScreen({ navigation }) {
         password,
       });
 
-      if (navigation.canGoBack()) {
-        navigation.goBack();
-      } else {
-        navigation.navigate('Tabs', { screen: 'Home' });
+      // If already on the customer stack (guest flow), leave now.
+      // If on the auth-only stack, the effect above redirects after the
+      // navigator switches branches to one that contains Tabs.
+      const routeNames = navigation.getState?.()?.routeNames ?? [];
+      if (wasGuest && routeNames.includes('Tabs')) {
+        navigation.reset({ index: 0, routes: [{ name: 'Tabs' }] });
       }
     } catch (requestError) {
       setSubmitError(

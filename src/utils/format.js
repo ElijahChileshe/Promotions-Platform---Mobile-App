@@ -15,6 +15,8 @@ export function formatPrice(value) {
   return `K ${priceFormatter.format(amount)}`;
 }
 
+export const formatCurrency = formatPrice;
+
 const dateFormatter = new Intl.DateTimeFormat('en-ZM', {
   day: 'numeric',
   month: 'short',

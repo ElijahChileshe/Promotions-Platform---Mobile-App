@@ -63,44 +63,49 @@ export default function HomeScreen({ navigation }) {
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
-    const results = await Promise.allSettled([
-      listPromotions({ sort: 'endingSoon', page: 1, pageSize: 8 }),
-      listPromotions({ sort: 'newest', page: 1, pageSize: 5 }),
-      listBusinesses({ sort: 'promotions', page: 1, pageSize: 5 }),
-      getCategories(),
-      (async () => {
-        try { return await getCustomerFeed(12); } catch { return await getPublicFeed(12); }
-      })(),
-    ]);
+    try {
+      const results = await Promise.allSettled([
+        listPromotions({ sort: 'endingSoon', page: 1, pageSize: 8 }),
+        listPromotions({ sort: 'newest', page: 1, pageSize: 5 }),
+        listBusinesses({ sort: 'promotions', page: 1, pageSize: 5 }),
+        getCategories(),
+        (async () => {
+          try { return await getCustomerFeed(12); } catch { return await getPublicFeed(12); }
+        })(),
+      ]);
 
-    const [featuredResult, latestResult, businessesResult, categoriesResult, feedResult] = results;
+      const [featuredResult, latestResult, businessesResult, categoriesResult, feedResult] = results;
 
-    if (featuredResult.status === 'fulfilled') {
-      setFeatured(featuredResult.value.promotions);
-    }
-    if (latestResult.status === 'fulfilled') {
-      setLatest(latestResult.value.promotions);
-    }
-    if (businessesResult.status === 'fulfilled') {
-      setBusinesses(businessesResult.value.businesses);
-    }
-    if (categoriesResult.status === 'fulfilled') {
-      setCategories(categoriesResult.value);
-    }
-    if (feedResult && feedResult.status === 'fulfilled') {
-      setFeedItems(feedResult.value ?? []);
-    }
+      if (featuredResult.status === 'fulfilled') {
+        setFeatured(featuredResult.value.promotions);
+      }
+      if (latestResult.status === 'fulfilled') {
+        setLatest(latestResult.value.promotions);
+      }
+      if (businessesResult.status === 'fulfilled') {
+        setBusinesses(businessesResult.value.businesses);
+      }
+      if (categoriesResult.status === 'fulfilled') {
+        setCategories(categoriesResult.value);
+      }
+      if (feedResult && feedResult.status === 'fulfilled') {
+        setFeedItems(feedResult.value ?? []);
+      }
 
-    const firstFailure = results.find((result) => result.status === 'rejected');
-    if (firstFailure) {
-      setError(
-        getApiErrorMessage(
-          firstFailure.reason,
-          'Unable to load promotions right now. Please try again.',
-        ),
-      );
-    } else {
-      setError('');
+      const firstFailure = results.find((result) => result.status === 'rejected');
+      if (firstFailure) {
+        setError(
+          getApiErrorMessage(
+            firstFailure.reason,
+            'Unable to load promotions right now. Please try again.',
+          ),
+        );
+      } else {
+        setError('');
+      }
+    } catch (err) {
+      console.error('HOME_LOAD_ERROR', err?.stack || err?.message || String(err));
+      setError(getApiErrorMessage(err, 'Unable to load promotions right now. Please try again.'));
     }
   }, []);
 
@@ -147,45 +152,10 @@ export default function HomeScreen({ navigation }) {
         />
       }
     >
-      <View style={styles.header}>
-        <View style={styles.headerLogo}>
-          <Logo />
-        </View>
-        <Pressable
-          onPress={() => navigation.navigate('Notifications')}
-          style={({ pressed }) => [
-            styles.themeToggle,
-            pressed && styles.pressed,
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="View notifications"
-        >
-          <Ionicons
-            name="notifications-outline"
-            size={20}
-            color={colors.primaryDark}
-          />
-          {unreadCount > 0 ? (
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>{unreadCount}</Text>
-            </View>
-          ) : null}
-        </Pressable>
-        <Pressable
-          onPress={toggleTheme}
-          style={({ pressed }) => [
-            styles.themeToggle,
-            pressed && styles.pressed,
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        >
-          <Ionicons
-            name={isDark ? 'sunny-outline' : 'moon-outline'}
-            size={20}
-            color={colors.primaryDark}
-          />
-        </Pressable>
+      <View style={styles.heroBlock}>
+        <Text style={styles.heroEyebrow}>Discover deals near you</Text>
+        <Text style={styles.heroTitle}>Find the best promotions</Text>
+        <Text style={styles.heroSubtitle}>Browse offers, compare prices, and plan your shopping in one place.</Text>
       </View>
 
       <SearchBar
@@ -351,6 +321,28 @@ function createStyles(colors) {
     padding: SPACING.lg,
     paddingBottom: SPACING.xl * 2,
     gap: SPACING.xl,
+  },
+  heroBlock: {
+    gap: 6,
+    paddingTop: SPACING.xs,
+  },
+  heroEyebrow: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: colors.primaryDark,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  heroTitle: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: colors.text,
+    lineHeight: 34,
+  },
+  heroSubtitle: {
+    fontSize: 14,
+    color: colors.muted,
+    lineHeight: 20,
   },
   header: {
     flexDirection: 'row',

@@ -9,11 +9,13 @@ export default function TextField({
   label,
   error,
   secure = false,
+  secureTextEntry,
   ...inputProps
 }) {
   const { colors } = useTheme();
   const [visible, setVisible] = useState(false);
   const styles = createStyles(colors);
+  const isSecure = secure || Boolean(secureTextEntry);
 
   return (
     <View>
@@ -21,11 +23,11 @@ export default function TextField({
       <View style={[styles.inputWrap, error ? styles.inputWrapError : null]}>
         <TextInput
           {...inputProps}
-          secureTextEntry={secure && !visible}
+          secureTextEntry={isSecure && !visible}
           placeholderTextColor={colors.faint}
           style={styles.input}
         />
-        {secure ? (
+        {isSecure ? (
           <Pressable
             onPress={() => setVisible((current) => !current)}
             hitSlop={8}

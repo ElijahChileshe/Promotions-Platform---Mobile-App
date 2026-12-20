@@ -21,6 +21,7 @@ import RetailerTaskDetailsScreen from '../screens/RetailerTaskDetailsScreen';
 import RetailerAnalyticsScreen from '../screens/RetailerAnalyticsScreen';
 import RetailerPromotionDetailsScreen from '../screens/RetailerPromotionDetailsScreen';
 import RetailerCreateTaskScreen from '../screens/RetailerCreateTaskScreen';
+import ShoppingListDetailsScreen from '../screens/ShoppingListDetailsScreen';
 import WelcomeScreen from '../screens/WelcomeScreen';
 import LoadingIndicator from '../components/LoadingIndicator';
 
@@ -72,6 +73,7 @@ export default function AppNavigator() {
           <Stack.Screen name="PromotionDetails" component={PromotionDetailsScreen} options={{ title: 'Promotion' }} />
           <Stack.Screen name="BusinessDetails" component={BusinessDetailsScreen} options={{ title: 'Business' }} />
           <Stack.Screen name="ProductDetails" component={ProductDetailsScreen} options={{ title: 'Product' }} />
+          <Stack.Screen name="ShoppingListDetails" component={ShoppingListDetailsScreen} options={({ route }) => ({ title: route.params?.title ?? (route.params?.createNew ? 'New shopping list' : 'Shopping list') })} />
           <Stack.Screen name="Login" component={LoginScreen} options={{ title: 'Sign in' }} />
           <Stack.Screen name="Register" component={RegisterScreen} options={{ title: 'Create account' }} />
           <Stack.Screen name="NotificationPreferences" component={NotificationPreferencesScreen} options={{ title: 'Notification preferences' }} />
