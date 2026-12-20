@@ -60,26 +60,33 @@ async function fetchAndRegisterToken() {
     Constants.easConfig?.projectId;
 
   let token;
+  let expoFallbackToken = null;
 
   if (Platform.OS === 'android') {
     // Prefer the raw FCM device token: the backend sends Android pushes
-    // directly via FCM HTTP v1 (the Expo push service cannot forward to
-    // Android without FCM credentials uploaded to EAS). Fall back to an
-    // Expo token only if the device token cannot be fetched.
+    // directly via FCM HTTP v1. Also register an Expo push token when
+    // available as a fallback for environments where server-side FCM is
+    // not configured or mismatched.
     try {
       const deviceToken = await Notifications.getDevicePushTokenAsync();
       token = deviceToken.data;
     } catch (deviceError) {
       console.warn('FCM token fetch failed, trying Expo token:', deviceError?.message);
-      try {
-        ({ data: token } = await Notifications.getExpoPushTokenAsync(
-          projectId ? { projectId } : undefined,
-        ));
-      } catch {
+    }
+
+    try {
+      const expo = await Notifications.getExpoPushTokenAsync(
+        projectId ? { projectId } : undefined,
+      );
+      expoFallbackToken = expo.data;
+      if (!token) token = expoFallbackToken;
+    } catch (expoError) {
+      if (!token) {
         throw new Error(
           'Push notifications are not set up for this build yet (missing Firebase configuration — google-services.json). See “Push setup (Firebase)” in the mobile app README.',
         );
       }
+      console.warn('Expo fallback token unavailable:', expoError?.message);
     }
   } else {
     try {
@@ -98,6 +105,20 @@ async function fetchAndRegisterToken() {
     platform: Platform.OS,
     deviceName: Device.deviceName ?? Device.modelName ?? null,
   });
+
+  // Register Expo fallback token too (Android) so backend can fall back when
+  // direct FCM is unavailable/misconfigured. Delivery dedupes by preference.
+  if (Platform.OS === 'android' && expoFallbackToken && expoFallbackToken !== token) {
+    try {
+      await registerPushToken({
+        expoPushToken: expoFallbackToken,
+        platform: Platform.OS,
+        deviceName: Device.deviceName ?? Device.modelName ?? null,
+      });
+    } catch (error) {
+      console.warn('Expo fallback token registration failed:', error?.message);
+    }
+  }
 
   return token;
 }
