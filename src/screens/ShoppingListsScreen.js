@@ -149,7 +149,10 @@ export default function ShoppingListsScreen({ navigation }) {
               <View style={styles.cardTop}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle} numberOfLines={1}>{item.name}</Text>
-                  <Text style={styles.cardMeta}>{item.distinctProducts} {item.distinctProducts === 1 ? 'product' : 'products'} · {item.itemCount} {item.itemCount === 1 ? 'item' : 'items'}</Text>
+                  <Text style={styles.cardMeta}>
+                    {item.distinctProducts} {item.distinctProducts === 1 ? 'product' : 'products'} · {item.itemCount} {item.itemCount === 1 ? 'item' : 'items'}
+                    {item.itemsOnPromotion > 0 ? ` · ${item.itemsOnPromotion} on promo` : ''}
+                  </Text>
                 </View>
                 <View style={[styles.badge, { backgroundColor: tone.bg }]}>
                   <Text style={[styles.badgeText, { color: tone.fg }]}>{statusLabel(item.status)}</Text>
@@ -160,6 +163,7 @@ export default function ShoppingListsScreen({ navigation }) {
                 <View>
                   <Text style={styles.totalLabel}>Estimated total</Text>
                   <Text style={styles.totalValue}>{formatCurrency(item.estimatedTotal)}</Text>
+                  {Number(item.totalSavings) > 0 ? <Text style={styles.savingsText}>Save {formatCurrency(item.totalSavings)}</Text> : null}
                 </View>
                 {item.budgetAmount ? (
                   <View style={{ alignItems: 'flex-end' }}>
@@ -217,6 +221,7 @@ function createStyles(colors) {
     budgetBarTrack: { height: 8, borderRadius: 999, backgroundColor: colors.surfaceAlt, overflow: 'hidden' },
     budgetBarFill: { height: '100%', borderRadius: 999 },
     budgetHint: { fontSize: 12, color: colors.muted, fontWeight: '600' },
+  savingsText: { fontSize: 12, color: colors.primaryDark, fontWeight: '700', marginTop: 2 },
     cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     updated: { fontSize: 12, color: colors.faint },
   });

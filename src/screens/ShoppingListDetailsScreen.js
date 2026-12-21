@@ -27,6 +27,7 @@ import {
   deleteShoppingList,
   duplicateShoppingList,
   getShoppingList,
+  getShoppingListItemOffers,
   removeShoppingListItem,
   updateShoppingList,
   updateShoppingListItem,
@@ -63,6 +64,12 @@ export default function ShoppingListDetailsScreen({ route, navigation }) {
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState([]);
   const [searchError, setSearchError] = useState('');
+
+  // Offers panel
+  const [offersItem, setOffersItem] = useState(null);
+  const [offers, setOffers] = useState([]);
+  const [offersLoading, setOffersLoading] = useState(false);
+  const [offersError, setOffersError] = useState('');
 
   const load = useCallback(async (id = listId) => {
     if (!id) return;
@@ -142,6 +149,34 @@ export default function ShoppingListDetailsScreen({ route, navigation }) {
     const t = setTimeout(() => { handleSearch(); }, 350);
     return () => clearTimeout(t);
   }, [search, showAdd]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function openOffers(item) {
+    if (!listId) return;
+    setOffersItem(item);
+    setOffers([]);
+    setOffersError('');
+    setOffersLoading(true);
+    try {
+      const data = await getShoppingListItemOffers(listId, item.id);
+      setOffers(data.offers ?? []);
+    } catch (e) {
+      setOffersError(e?.response?.data?.message || 'Unable to load offers for this item.');
+    } finally {
+      setOffersLoading(false);
+    }
+  }
+
+  async function applyOffer(item, offer) {
+    if (!listId) return;
+    try {
+      const updated = await updateShoppingListItem(listId, item.id, { promotionId: offer?.promotionId ?? null });
+      setList(updated);
+      setOffersItem(null);
+      setOffers([]);
+    } catch (e) {
+      Alert.alert('Could not apply offer', e?.response?.data?.message || 'Please try again.');
+    }
+  }
 
   async function handleAddProduct(product, promotion = null) {
     if (!listId) {
@@ -287,9 +322,9 @@ export default function ShoppingListDetailsScreen({ route, navigation }) {
             <View style={styles.summaryCard}>
               <Text style={styles.cardTitle}>Budget & totals</Text>
               <View style={styles.summaryGrid}>
-                <SummaryBox label="Estimated total" value={formatCurrency(list.estimatedTotal)} colors={colors} styles={styles} />
-                <SummaryBox label="Savings (promos)" value={formatCurrency(list.totalSavings)} colors={colors} styles={styles} tone="good" />
-                <SummaryBox label="Items" value={`${list.distinctProducts} products`} colors={colors} styles={styles} />
+                <SummaryBox label="Promo total" value={formatCurrency(list.estimatedTotal)} colors={colors} styles={styles} />
+                <SummaryBox label="Regular total" value={formatCurrency(list.regularEstimatedTotal ?? list.estimatedTotal)} colors={colors} styles={styles} />
+                <SummaryBox label="Potential savings" value={formatCurrency(list.totalSavings)} colors={colors} styles={styles} tone="good" />
                 <SummaryBox
                   label={budgetNum != null ? (overBudget ? 'Over budget' : 'Budget remaining') : 'Budget'}
                   value={budgetNum != null ? formatCurrency(overBudget ? list.overBudget : list.budgetRemaining) : 'Not set'}
@@ -298,6 +333,12 @@ export default function ShoppingListDetailsScreen({ route, navigation }) {
                   tone={overBudget ? 'danger' : undefined}
                 />
               </View>
+              <Text style={styles.muted}>
+                {list.itemsOnPromotion ?? 0} of {list.distinctProducts} items on promotion{list.itemsWithoutPromotion ? ` · ${list.itemsWithoutPromotion} without promo` : ''}
+              </Text>
+              {list.totalsComplete === false ? (
+                <Text style={styles.warnText}>Some items are missing prices, so totals may be incomplete.</Text>
+              ) : null}
               {budgetNum != null ? (
                 <View style={styles.budgetBarWrap}>
                   <View style={styles.budgetBarTrack}>
@@ -378,13 +419,22 @@ export default function ShoppingListDetailsScreen({ route, navigation }) {
                         </View>
                         <Text style={styles.itemMeta} numberOfLines={1}>{item.product?.business?.name ?? 'Retailer'}{item.product?.category ? ` · ${item.product.category}` : ''}</Text>
                         <View style={styles.priceLine}>
-                          <Text style={styles.itemPrice}>{formatCurrency(item.currentUnitPrice)}</Text>
-                          {Number(item.regularPrice) > Number(item.currentUnitPrice) ? <Text style={styles.strikePrice}>{formatCurrency(item.regularPrice)}</Text> : null}
+                          <Text style={styles.itemPrice}>{item.currentUnitPrice != null ? formatCurrency(item.currentUnitPrice) : 'Price unavailable'}</Text>
+                          {item.regularPrice != null && item.currentUnitPrice != null && Number(item.regularPrice) > Number(item.currentUnitPrice) ? <Text style={styles.strikePrice}>{formatCurrency(item.regularPrice)}</Text> : null}
                           {item.priceSource === 'PROMOTION' ? <Text style={styles.promoTag}>Promo</Text> : null}
+                          {item.priceSource !== 'PROMOTION' && !item.promotionExpired ? <Text style={styles.noPromoTag}>No promo</Text> : null}
                         </View>
+                        {item.priceSource === 'PROMOTION' && item.promotion?.endAt ? <Text style={styles.metaSmall}>Promo ends: {formatDate(item.promotion.endAt)}</Text> : null}
+                        {item.priceSource === 'PROMOTION' && item.promotion?.branches?.length ? <Text style={styles.metaSmall}>Branches: {item.promotion.branches.map((b) => b.name).join(', ')}</Text> : null}
                         {item.promotionExpired ? <Text style={styles.warnText}>Promotion no longer active. Showing regular/current price.</Text> : null}
                         {item.priceChanged && !item.promotionExpired ? <Text style={styles.warnText}>Price changed since you added it (was {formatCurrency(item.unitPriceSnapshot)}).</Text> : null}
+                        {item.priceUnknown ? <Text style={styles.warnText}>Price unavailable — total may be incomplete.</Text> : null}
                         {!item.isAvailable ? <Text style={styles.warnText}>This product is currently unavailable.</Text> : null}
+
+                        <Pressable onPress={() => openOffers(item)} style={styles.offersBtn}>
+                          <Ionicons name="pricetags-outline" size={14} color={colors.primaryDark} />
+                          <Text style={styles.offersBtnText}>View offers</Text>
+                        </Pressable>
 
                         <View style={styles.itemBottomRow}>
                           <View style={styles.qtyWrap}>
@@ -415,6 +465,47 @@ export default function ShoppingListDetailsScreen({ route, navigation }) {
                 </View>
               ) : null}
             </View>
+
+            {offersItem ? (
+              <View style={styles.card}>
+                <View style={styles.cardHeaderRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.cardTitle}>Offers for this item</Text>
+                    <Text style={styles.cardHint}>{offersItem.product?.name ?? 'Product'} · exact product matches only</Text>
+                  </View>
+                  <Pressable onPress={() => { setOffersItem(null); setOffers([]); }} hitSlop={8}><Ionicons name="close" size={20} color={colors.text} /></Pressable>
+                </View>
+                {offersLoading ? <Text style={styles.muted}>Loading offers…</Text> : null}
+                {offersError ? <Text style={styles.errorText}>{offersError}</Text> : null}
+                {!offersLoading && !offersError && offers.length === 0 ? (
+                  <Text style={styles.muted}>No active promotions found for this item right now.</Text>
+                ) : null}
+                {offers.map((offer) => (
+                  <View key={offer.promotionId} style={styles.offerRow}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.resultName}>{offer.retailer?.name ?? 'Retailer'}</Text>
+                      <Text style={styles.resultMeta}>{offer.promotionTitle}</Text>
+                      <Text style={styles.resultPrice}>
+                        <Text style={styles.promoPrice}>{formatCurrency(offer.promotionalPrice)} </Text>
+                        <Text style={styles.strikePrice}>{formatCurrency(offer.regularPrice)}</Text>
+                        <Text style={styles.normalPrice}>  Save {formatCurrency(offer.savings)}</Text>
+                      </Text>
+                      <Text style={styles.metaSmall}>Ends: {formatDate(offer.endAt)}</Text>
+                      {offer.branches?.length ? <Text style={styles.metaSmall}>Branches: {offer.branches.map((b) => b.name).join(', ')}</Text> : <Text style={styles.metaSmall}>Branch availability: see retailer</Text>}
+                      {offer.promotionDescription ? <Text style={styles.metaSmall} numberOfLines={2}>{offer.promotionDescription}</Text> : null}
+                    </View>
+                    <Pressable onPress={() => applyOffer(offersItem, offer)} style={styles.addSmallBtn}>
+                      <Text style={styles.addSmallBtnText}>Apply</Text>
+                    </Pressable>
+                  </View>
+                ))}
+                {offersItem.promotionId ? (
+                  <Pressable onPress={() => applyOffer(offersItem, null)} style={[styles.secondaryBtn, { alignSelf: 'flex-start' }]}>
+                    <Text style={styles.secondaryBtnText}>Remove promo (use regular price)</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
 
             <View style={styles.card}>
               <Text style={styles.cardTitle}>Manage list</Text>
@@ -512,5 +603,10 @@ function createStyles(colors) {
     itemsTotalRow: { marginTop: SPACING.sm, paddingTop: SPACING.md, borderTopWidth: 1, borderTopColor: colors.border, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
     itemsTotalLabel: { fontSize: 14, fontWeight: '700', color: colors.text },
     itemsTotalValue: { fontSize: 20, fontWeight: '900', color: colors.primaryDark },
+    noPromoTag: { fontSize: 10, fontWeight: '700', color: colors.muted, backgroundColor: colors.surfaceAlt, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, overflow: 'hidden' },
+    metaSmall: { fontSize: 11, color: colors.muted, marginTop: 4, lineHeight: 16 },
+    offersBtn: { marginTop: 8, alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
+    offersBtnText: { fontSize: 12, fontWeight: '700', color: colors.primaryDark },
+    offerRow: { flexDirection: 'row', gap: SPACING.md, alignItems: 'flex-start', paddingVertical: SPACING.sm, borderTopWidth: 1, borderTopColor: colors.border },
   });
 }

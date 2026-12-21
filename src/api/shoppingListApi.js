@@ -43,3 +43,8 @@ export async function removeShoppingListItem(listId, itemId) {
   const { data } = await apiClient.delete(`/customer/shopping-lists/${listId}/items/${itemId}`);
   return data.data.list;
 }
+
+export async function getShoppingListItemOffers(listId, itemId) {
+  const { data } = await apiClient.get(`/customer/shopping-lists/${listId}/items/${itemId}/offers`);
+  return data.data;
+}
